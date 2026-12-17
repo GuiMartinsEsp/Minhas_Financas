@@ -789,6 +789,7 @@ const plannedCat = (c, mk) => sum(recOfCat(c.id, mk), r => r.value) + Math.max(+
 const planned = (mk, type, filt = () => true) => sum(S.categories.filter(c => c.type === type && !notCounted(c) && filt(c)), c => plannedCat(c, mk));
 const actualCat = (cid, mk) => sum(txMonth(mk).filter(t => t.cat === cid), t => t.value);
 const actual = (mk, type) => { const sv = excludedIds(); return sum(txMonth(mk).filter(t => t.type === type && !sv.has(t.cat)), t => t.value); };
+const saldoMes = (mk = today().slice(0, 7)) => actual(mk, "receita") - actual(mk, "despesa") - invested(mk);
 const invested = mk => { const sv = savingIds(); return sum(txMonth(mk).filter(t => sv.has(t.cat)), t => t.value); };
 const reserveTotal = () => sum(S.reserve, r => r.balance);
 const monthlyRate = p => Math.pow(1 + (+S.config.cdi || 0) / 100 * (+p || 0) / 100, 1 / 12) - 1;
@@ -839,7 +840,7 @@ function renderPainel() {
 
   $("#kpis").innerHTML =
     (mk > today().slice(0, 7) ? kpi("Saldo previsto", fmt(pIn - pOut), "receitas previstas menos o orçamento do mês")
-      : kpi("Saldo", fmt(aIn - aOut - invested(mk)), aIn - aOut - invested(mk) >= 0 ? "entrou − saiu: sobrou no mês" : "entrou − saiu: faltou no mês")) +
+      : kpi("Saldo", fmt(saldoMes(mk)), saldoMes(mk) >= 0 ? "entrou − saiu: sobrou no mês" : "entrou − saiu: faltou no mês")) +
     kpi("Entrou em " + mkLabel(mk), fmt(aIn), "costuma entrar " + fmt(pIn)) +
     kpi("Saiu da conta em " + mkLabel(mk), fmt(aOut + invested(mk)), invested(mk) ? `gastos ${fmt(aOut)} (orçamento ${fmt(pOut)}) + cofrinhos ${fmt(invested(mk))}` : "gastos · orçamento do mês " + fmt(pOut));
   $("#kpi-res").innerHTML = kpi("Guardado nos cofrinhos", fmt(res), "rende ~" + fmt(reserveYield()) + "/mês");
@@ -868,9 +869,9 @@ function renderPainel() {
   $("#uber").innerHTML = ins.replace(/<div class="callout (warn|good)">/, '<div class="callout $1" style="margin:0">'); ins = "";
   { const acc = S.config.account, opens = [], nowMk = today().slice(0, 7);
     for (const card of cards()) { const rem = billMonths(card.id).includes(mk) ? billRemaining(card.id, mk) : 0; if (rem > 0.009) opens.push({ card, ob: mk, rem }); }
-    const totRem = sum(opens, x => x.rem), bal = acc ? +acc.value || 0 : 0, g = totRem - bal;
+    const totRem = sum(opens, x => x.rem), bal = saldoMes(), g = totRem - bal;
     const list = opens.map(x => `<a href="#" data-action="goto-card" data-card="${x.card.id}" data-bill="${x.ob}">${esc(x.card.name)}</a>: ${fmt(x.rem)}${prepaid(x.card.id, x.ob) ? ` (o resto, ${fmt(prepaid(x.card.id, x.ob))}, já foi pago antes)` : ""}${splitOf(x.card) > 1 ? ` (volta ${fmt(billTotal(x.card.id, x.ob) * (splitOf(x.card) - 1) / splitOf(x.card))} dos outros)` : ""}`).join(" · ");
-    if (opens.length && mk <= nowMk && acc && g > 0) ins += `<div class="callout warn"><span class="ic">💳</span><div style="flex:1"><p><b>Faturas a pagar em ${mkLabel(mk)}: ${fmt(totRem)}</b> e o saldo em conta${acc.name ? " (" + esc(acc.name) + ")" : ""} é ${fmt(bal)}. Faltam ${fmt(g)}.</p><p class="small muted">${list}</p></div></div>`;
+    if (opens.length && mk <= nowMk && g > 0) ins += `<div class="callout warn"><span class="ic">💳</span><div style="flex:1"><p><b>Faturas a pagar em ${mkLabel(mk)}: ${fmt(totRem)}</b> e o saldo do mês é ${fmt(bal)}. Faltam ${fmt(g)}.</p><p class="small muted">${list}</p></div></div>`;
     else if (opens.length) ins += `<div class="callout info"><span class="ic">💳</span><div style="flex:1"><p><b>Faturas a pagar em ${mkLabel(mk)}: ${fmt(totRem)}</b>${mk > nowMk ? ` · receitas previstas no mês: ${fmt(planned(mk, "receita"))}` : ""}</p><p class="small muted">${list}</p></div></div>`;
     else if (cards().length && mk <= nowMk) ins += `<div class="callout good"><span class="ic">✓</span><div><p><b>Faturas de ${mkLabel(mk)} quitadas.</b> ${(() => { const nx = cards().map(c => openBill(c.id)).filter(Boolean).sort()[0]; return nx ? `A próxima é a de ${mkLabel(nx)}.` : ""; })()}</p></div></div>`;
   }
@@ -1685,7 +1686,7 @@ function renderCartao() {
   const acc = S.config.account || {}, remOpen = open ? billRemaining(card.id, open) : 0;
   const future = months.filter(m => open ? m > open : true), futTot = sum(future, m => billRemaining(card.id, m));
   const limit = +card.limit || 0, used = sum(months, m => billRemaining(card.id, m));
-  const accVal = +acc.value || 0, gap = remOpen - accVal, dueNow = open && open <= today().slice(0, 7);
+  const accVal = saldoMes(), gap = remOpen - accVal, dueNow = open && open <= today().slice(0, 7);
 
   const tabs = cards().length > 1 ? `<div class="seg" style="margin-bottom:12px">${cards().map(c => `<button data-action="pick-card" data-id="${c.id}" class="${c.id === card.id ? "on" : ""}">${esc(c.name)}</button>`).join("")}</div>` : "";
   const settings = `<div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Dados do cartão</h3><span class="spacer"></span><button class="btn small" data-action="add-card">+ Outro cartão</button></div>
@@ -1703,7 +1704,7 @@ function renderCartao() {
     ${kpi(open ? "Fatura aberta · " + mkLabel(open) : "Fatura aberta", fmt(remOpen), open ? `total ${fmt(billTotal(card.id, open))}${billPaid(card.id, open) ? " · já pago " + fmt(billPaid(card.id, open)) : ""}` : "nenhuma fatura em aberto")}
     <div class="card kpi"><div class="label">Saldo em conta</div><div class="value num">${fmt(accVal)}</div>
       <div class="hint">${open ? (!dueNow ? `a fatura aberta é paga em ${mkLabel(open)}` : gap > 0 ? `faltam <b>${fmt(gap)}</b> para pagar a fatura` : "cobre a fatura aberta") : ""}</div>
-      <div class="row small" style="margin-top:6px"><input type="number" step="0.01" style="width:120px" value="${accVal || ""}" data-bind="config::accountValue" data-num aria-label="Atualizar saldo em conta"><span class="muted">${acc.date ? "em " + fmtDate(acc.date) + "/" + acc.date.slice(2, 4) : ""}</span></div></div>
+      <div class="small muted" style="margin-top:6px">mesmo Saldo do Painel (${mkLabel(today().slice(0, 7))})</div></div>
     ${kpi("Próximas faturas", fmt(futTot), future.length ? `já comprometido de ${mkLabel(future[0])} a ${mkLabel(future[future.length - 1])}` : "nada parcelado à frente")}
   </div>`;
   const limitTxt = `<p class="small muted" style="margin:0 0 14px">${limit ? `Limite disponível: <b style="color:var(--text)">${fmt(limit - used)}</b> de ${fmt(limit)} (usado ${fmt(used)})` : "Limite: informe em Dados do cartão, no fim desta seção."}</p>`;
