@@ -2288,7 +2288,12 @@ function syncDialog() {
 setStatus();
 if (SYNC.cfg) syncPull();
 else if (!localStorage.getItem(SYNC_SKIP)) setTimeout(syncDialog, 400);
-if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) {
+  // versão nova do app: recarrega uma vez sozinho para já abrir atualizado
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {}));
+}
 
 </script>
 </body>
