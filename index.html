@@ -289,6 +289,18 @@ dialog .form-grid{grid-template-columns:1fr 1fr}
 #toast button{background:none;border:0;color:#8cc2ff;font-weight:600;cursor:pointer}
 .empty{color:var(--text-2);font-size:14px;padding:16px 0;text-align:center}
 @media print{header nav,.btn,.icon-btn,#toast{display:none!important}.tab{display:block!important}}
+/* lançar por texto */
+#quick-card textarea{width:100%;min-height:92px;resize:vertical;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid var(--border,#d9d2c3);background:var(--surface,#fff);color:inherit;box-sizing:border-box}
+.qk-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.qk-row{border:1px solid var(--border,#d9d2c3);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.qk-row.qk-err{flex-direction:row;align-items:center;justify-content:space-between;color:#b4532a}
+.qk-top,.qk-bot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qk-row input,.qk-row select{padding:8px 10px!important;min-height:0!important;font-size:15px}
+.qk-top input[type=date]{width:150px!important;flex:0 0 auto}.qk-top b{white-space:nowrap;margin-left:auto}.qk-top b.pos{color:#178a5e}
+.qk-top input[type=text]{flex:1 1 100%;order:5;width:auto!important;min-width:0}
+.qk-bot select{flex:1 1 40%;min-width:0;width:auto!important}
+.qk-guess{font-size:12px;color:#b4532a;background:rgba(201,111,74,.12);padding:3px 8px;border-radius:99px}
+
 /* ===== Visual novo (dez/2026): creme, verde-floresta e terracota ===== */
 :root{
   --bg:#f3efe6; --surface:#fbf9f4; --surface-2:#efe9dd; --border:#e3dccd;
@@ -471,6 +483,13 @@ a{color:var(--accent)}
   <section class="tab" id="tab-consumo">
     <h2>Consumo</h2>
     <p class="sub">Anote cada gasto ou entrada. A categoria e a subcategoria alimentam o Painel e o Orçamento.</p>
+    <div class="card" id="quick-card">
+      <h3 style="margin:0 0 4px">Lançar por texto</h3>
+      <p class="sub small" style="margin:0 0 10px">Escreva do seu jeito, um por linha. Ex.: <i>19/12 mercado 63,85 no crédito</i> · <i>roupas 405,30 em 6x nubank</i> · <i>ontem uber recebi 120</i></p>
+      <textarea id="quick-text" placeholder="17/12: 27,99 assinatura (pedi reembolso)&#10;19/12: 63,85 mercado no crédito&#10;sorveteria 13,98 pix"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="quick-read">Ler</button><span class="small muted">Você confere antes de lançar.</span></div>
+      <div id="quick-preview"></div>
+    </div>
     <div class="card">
       <div class="row" style="margin-bottom:12px">
         <h3 style="margin:0" id="form-title">Novo lançamento</h3>
@@ -973,6 +992,205 @@ function setTxType(type) {
   document.querySelectorAll("#tx-type button").forEach(b => b.classList.toggle("on", b.dataset.type === type));
   fillTxCats();
 }
+/* ===================== Lançar por texto ===================== */
+const QK_NORM = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// palavra-chave → [categoria, subcategoria] (só vale se a categoria existir no app)
+const QK_WORDS = [
+  [/\b(mercado|supermercado|atacad\w*|assai|carrefour|compras do mes)\b/, "mercado", "Supermercado"],
+  [/\b(feira|hortifruti|sacolao)\b/, "mercado", "Hortifruti/feira"],
+  [/\b(acougue|carne)\b/, "mercado", "Açougue"],
+  [/\b(padaria|pao)\b/, "mercado", "Padaria"],
+  [/\b(sorvet\w*|doce\w*|chocolate|acai|bolo|brigadeiro)\b/, "comer", "Doce"],
+  [/\b(ifood|delivery|rappi|pedi comida)\b/, "comer", "Delivery"],
+  [/\b(restaurante|rodizio)\b/, "comer", "Restaurante"],
+  [/\b(almoco|marmita|ru)\b/, "comer", "Almoço"],
+  [/\b(janta|jantar|pizza\w*|hamburguer\w*|burguer)\b/, "comer", "Jantar"],
+  [/\b(lanche\w*|salgado|coxinha|pastel|mc ?donalds|bk|subway)\b/, "comer", "Lanche"],
+  [/\b(cafe da manha)\b/, "comer", "Café da manhã"],
+  [/\b(cafe|cafeteria)\b/, "comer", "Café"],
+  [/\b(bar|cerveja|chopp|breja|bebida\w*)\b/, "comer", "Bar"],
+  [/\b(gasolina|combustivel|posto|etanol|alcool|abasteci\w*)\b/, "carro", "Combustível"],
+  [/\b(estacionamento|zona azul)\b/, "carro", "Estacionamento"],
+  [/\b(pedagio)\b/, "carro", "Pedágio"],
+  [/\b(lava ?jato|lavagem)\b/, "carro", "Lavagem"],
+  [/\b(mecanico|oficina|pneu|revisao|oleo)\b/, "carro", "Manutenção"],
+  [/\b(ipva|licenciamento)\b/, "carro", "IPVA/licenciamento"],
+  [/\b(roupa\w*|camis\w*|calca|bermuda|tenis|sapato|bone|vestido|blusa|jaqueta|meia\w*|cueca\w*)\b/, "pessoal", "Roupas"],
+  [/\b(cabelo|barba|barbeiro|cabeleireir\w*)\b/, "pessoal", "Cabelo/barba"],
+  [/\b(perfume|shampoo|desodorante|sabonete|cosmetic\w*|higiene)\b/, "pessoal", "Higiene/cosméticos"],
+  [/\b(remedio\w*|farmacia|drogaria)\b/, "saude", "Remédios"],
+  [/\b(consulta|medic\w*|dentista)\b/, "saude", "Consultas"],
+  [/\b(exame\w*)\b/, "saude", "Exames"],
+  [/\b(academia|gym)\b/, "saude", "Academia"],
+  [/\b(spotify)\b/, "contas", "Spotify"],
+  [/\b(assinatura\w*|netflix|prime|disney|hbo|max|youtube|icloud|chatgpt)\b/, "contas", "Outras assinaturas"],
+  [/\b(internet|wifi)\b/, "contas", "Internet (Net)"],
+  [/\b(celular|vivo|claro|tim)\b/, "contas", "Celular (Vivo)"],
+  [/\b(agua|sabesp)\b/, "contas", "Água"],
+  [/\b(luz|energia)\b/, "moradia", "Contas da casa"],
+  [/\b(aluguel)\b/, "moradia", "Aluguel"],
+  [/\b(condominio)\b/, "moradia", "Condomínio"],
+  [/\b(presente\w*|presentei)\b/, "compras", "Presentes"],
+  [/\b(eletronic\w*|fone|carregador|cabo usb|mouse|teclado)\b/, "compras", "Eletrônicos"],
+  [/\b(movel|moveis|sofa|cadeira|mesa)\b/, "extras", "Móveis"],
+  [/\b(cinema|show|ingresso\w*)\b/, "lazer", "Cinema/shows"],
+  [/\b(festa|balada|role)\b/, "lazer", "Festa"],
+  [/\b(viagem|passagem|hotel|airbnb)\b/, "lazer", "Viagem"],
+  [/\b(jogo\w*|steam|playstation|xbox|psn)\b/, "lazer", "Jogos"],
+  [/\b(curso\w*|faculdade|mensalidade)\b/, "educacao", "Cursos"],
+  [/\b(livro\w*)\b/, "educacao", "Livros"],
+  [/\b(cofrinho|caixinha|aporte|investi)\b/, "invest", "Aporte"]
+];
+const QK_IN_WORDS = [
+  [/\b(uber|corrida\w*|99)\b/, "r_uber", "Corridas"],
+  [/\b(gorjeta\w*)\b/, "r_uber", "Gorjetas"],
+  [/\b(carona\w*|blabla\w*)\b/, "r_blabla", "Caronas"],
+  [/\b(bolsa)\b/, "r_fixas", "Bolsa"],
+  [/\b(reembols\w*|estorno|emprestimo|me pagou|devolveu|pagaram)\b/, "r_reemb", "Empréstimo"],
+  [/\b(rendimento\w*|rendeu)\b/, "r_outras", "Rendimentos"],
+  [/\b(vendi|venda)\b/, "r_outras", "Vendas"],
+  [/\b(salario|pagamento)\b/, "r_fixas", ""]
+];
+const QK_STOP = new Set("no na nos nas de do da dos das em com uma um uns umas compra compras comprei gastei paguei pago foi fiz passei outra outro mais e o a os as pra para por pelo pela via cartao credito debito pix dinheiro boleto vista r reais real hoje ontem anteontem dia recebi ganhei entrou entrada receita despesa gasto valor parcelado parcelada vezes x".split(" "));
+function qkDate(t, base) {
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const b = new Date(base + "T12:00:00");
+  let m = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if (m) {
+    let y = m[3] ? +m[3] : b.getFullYear(); if (y < 100) y += 2000;
+    const d = new Date(y, +m[2] - 1, +m[1], 12);
+    if (!m[3] && d - b > 40 * 864e5) d.setFullYear(y - 1); // "30/12" escrito em janeiro
+    return [iso(d), t.replace(m[0], " ")];
+  }
+  const rel = [["anteontem", 2], ["ontem", 1], ["hoje", 0]].find(([w]) => QK_NORM(t).includes(w));
+  if (rel) { b.setDate(b.getDate() - rel[1]); return [iso(b), t]; }
+  m = t.match(/\bdia (\d{1,2})\b/i);
+  if (m) { const d = new Date(b.getFullYear(), b.getMonth(), +m[1], 12); if (d - b > 2 * 864e5) d.setMonth(d.getMonth() - 1); return [iso(d), t.replace(m[0], " ")]; }
+  return [base, t];
+}
+const qkNum = s => +(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s);
+function qkHistory(words, type) {
+  // a mesma descrição usada antes decide a categoria
+  const all = [...S.transactions.filter(t => t.type === type), ...(type === "despesa" ? S.cardPurchases || [] : [])].filter(t => t.desc && t.cat);
+  for (let i = all.length - 1; i >= 0; i--) { const d = QK_NORM(all[i].desc); if (words.length && words.every(w => d.includes(w))) return all[i]; }
+  return null;
+}
+function qkParseLine(raw, base, ctx = "") {
+  let line = raw.replace(/^\s*(\d{1,2}[.)]|[-•*])\s+/, "").trim();
+  if (!line) return null;
+  const refund = /\b(pedi|aguardando|esperando)\b.*\b(reembols\w*|estorno)\b/.test(QK_NORM(line));
+  line = line.replace(/\([^)]*\)/g, " ");
+  const own = QK_NORM(line); line += ctx ? " " + ctx : "";
+  let date; [date, line] = qkDate(line, base);
+  line = line.replace(/^\s*[:\-–]\s*/, "");
+  let n = 1, perInst = false, m;
+  if ((m = line.match(/\b(\d{1,2})\s*x\s*de\s*(?:r\$\s*)?(\d[\d.]*(?:,\d{1,2})?)/i))) { n = +m[1]; perInst = true; line = line.replace(m[0], " " + m[2] + " "); }
+  else if ((m = line.match(/\b(?:em\s*)?(\d{1,2})\s*(?:x|vezes|parcelas)\b/i))) { n = +m[1]; line = line.replace(m[0], " "); }
+  m = line.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i);
+  if (!m) return { raw, error: "não achei o valor" };
+  let value = qkNum(m[1]); line = line.replace(m[0], " ");
+  if (!(value > 0)) return { raw, error: "valor inválido" };
+  if (perInst) value = Math.round(value * n * 100) / 100;
+  const nl = QK_NORM(line);
+  const type = /\b(recebi|ganhei|entrou|entrada|receita|caiu)\b/.test(nl) || /^\s*\+/.test(raw) ? "receita" : "despesa";
+  // onde: cartão ou conta
+  let card = null;
+  const cardIn = t => cards().find(c => { const nm = QK_NORM(c.name).replace(/\(.*\)/, "").trim(); return nm && (" " + t + " ").includes(" " + nm + " "); });
+  const ownPay = /\b(pix|debito|dinheiro|boleto)\b/.test(own);
+  card = cardIn(own) || (ownPay ? null : cardIn(nl)) || null;
+  if (!card && !ownPay && /\b(credito|cartao)\b/.test(nl) && type === "despesa") card = cards().find(c => c.id === "nubank") || cards()[0] || null;
+  if (type === "receita") card = null;
+  if (n > 1 && !card && type === "despesa") card = cards().find(c => c.id === "nubank") || cards()[0] || null;
+  const method = /\bpix\b/.test(own) ? "Pix" : /\bdebito\b/.test(own) ? "Débito" : /\bdinheiro\b/.test(own) ? "Dinheiro" : /\bpix\b/.test(nl) ? "Pix" : /\bdebito\b/.test(nl) ? "Débito" : /\bdinheiro\b/.test(nl) ? "Dinheiro" : /\bboleto\b/.test(nl) ? "Boleto" : "Pix";
+  // descrição = o que sobrou
+  for (const c of cards()) { const nm = QK_NORM(c.name).replace(/\(.*\)/, "").trim(); if (nm) line = QK_NORM(line) === line ? line.split(nm).join(" ") : line.replace(new RegExp("\\b" + nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "\\b", "gi"), " "); }
+  let words = line.split(/[^\p{L}\p{N}&]+/u).filter(w => w && !QK_STOP.has(QK_NORM(w)) && true && !/^\d+$/.test(w));
+  let desc = words.join(" ").replace(/\s+/g, " ").trim();
+  const nd = QK_NORM(desc);
+  // categoria
+  let catId = "", sub = "", guess = true;
+  const table = type === "receita" ? QK_IN_WORDS : QK_WORDS;
+  const hit = table.find(([re, c]) => re.test(" " + nd + " ") && cat(c));
+  const hist = nd ? qkHistory(nd.split(" ").filter(w => w.length > 2), type) : null;
+  if (hist) { catId = hist.cat; sub = hist.sub || ""; guess = false; }
+  else if (hit) { catId = hit[1]; sub = hit[2]; guess = false; }
+  else {
+    for (const c of S.categories.filter(c => c.type === type)) {
+      const s = (c.subs || []).find(s => QK_NORM(s).length > 2 && nd.includes(QK_NORM(s)));
+      if (s) { catId = c.id; sub = s; guess = false; break; }
+      if (nd && nd.includes(QK_NORM(c.name))) { catId = c.id; guess = false; break; }
+    }
+  }
+  if (!catId) { const f = type === "receita" ? (cat("r_outras") || S.categories.find(c => c.type === "receita")) : (cat("extras") || S.categories.find(c => c.type === "despesa" && !notCounted(c))); catId = f ? f.id : ""; sub = f && f.subs.includes(type === "receita" ? "Outros" : "Diversos") ? (type === "receita" ? "Outros" : "Diversos") : ""; }
+  if (sub && cat(catId) && !cat(catId).subs.includes(sub)) sub = "";
+  if (!desc) desc = sub || (cat(catId) || {}).name || (type === "receita" ? "Entrada" : "Gasto");
+  desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+  if (refund) desc = desc.replace(/\s*\b(pedi|aguardando|esperando|reembolso|estorno)\b/gi, "").trim() + " (reembolso pedido)";
+  return { raw, date, value, n, type, card: card ? card.id : "", method, desc, cat: catId, sub, guess };
+}
+function qkParse(text) {
+  const base = today();
+  // uma linha sem valor que fala do cartão/forma de pagamento vale para as linhas de baixo
+  let ctx = ""; const out = [];
+  for (const l of text.split(/\n|;/).map(l => l.trim())) {
+    if (!l) { ctx = ""; continue; }
+    if (!/\d/.test(l.replace(/^\s*\d{1,2}[.)]\s+/, "")) && /\b(credito|cartao|debito|pix|dinheiro|nubank|mercado pago)\b/.test(QK_NORM(l))) { ctx = l.replace(/:\s*$/, ""); continue; }
+    const r = qkParseLine(l, base, ctx); if (r) out.push(r);
+  }
+  return out;
+}
+function renderQuick() {
+  const el = $("#quick-preview"); if (!el) return;
+  const rows = UI.quick || [];
+  if (!rows.length) { el.innerHTML = ""; return; }
+  const ok = rows.filter(r => !r.error);
+  const catOpts = r => S.categories.filter(c => c.type === r.type && (r.type === "receita" || !isTransfer(c))).map(c => `<option value="${c.id}" ${c.id === r.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  const where = r => `<select data-qk="where" aria-label="Onde">${r.type === "despesa" ? cards().map(c => `<option value="card:${c.id}" ${r.card === c.id ? "selected" : ""}>${esc(c.name)}${r.card === c.id && r.n > 1 ? " · " + r.n + "x de " + fmt(Math.round(r.value / r.n * 100) / 100) : ""}</option>`).join("") : ""}<option value="conta" ${!r.card ? "selected" : ""}>Conta (${esc(r.method)})</option></select>`;
+  el.innerHTML = `<div class="qk-list">${rows.map((r, i) => r.error
+    ? `<div class="qk-row qk-err"><span>⚠ “${esc(r.raw)}”: ${r.error}</span><button class="icon-btn" data-qk="del" data-i="${i}" title="Tirar">✕</button></div>`
+    : `<div class="qk-row" data-i="${i}">
+        <div class="qk-top"><input type="date" value="${r.date}" data-qk="date" aria-label="Data"><input type="text" value="${esc(r.desc)}" data-qk="desc" aria-label="Descrição"><b class="num ${r.type === "receita" ? "pos" : ""}">${r.type === "receita" ? "+" : ""}${fmt(r.value)}</b><button class="icon-btn" data-qk="del" data-i="${i}" title="Tirar">✕</button></div>
+        <div class="qk-bot"><select data-qk="cat" aria-label="Categoria">${catOpts(r)}</select>${where(r)}${r.guess ? `<span class="qk-guess">confira a categoria</span>` : ""}</div>
+      </div>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" data-qk="save" ${ok.length ? "" : "disabled"}>Lançar ${ok.length > 1 ? ok.length + " itens" : ok.length ? "1 item" : ""}</button><button class="btn" data-qk="clear">Cancelar</button></div>`;
+}
+function qkSave() {
+  const rows = (UI.quick || []).filter(r => !r.error); if (!rows.length) return;
+  snapshot();
+  for (const r of rows) {
+    const c = cat(r.cat);
+    if (r.card && r.type === "despesa") {
+      const card = cardById(r.card);
+      (S.cardPurchases = S.cardPurchases || []).push({ id: uid(), card: card.id, date: r.date, desc: r.desc, value: Math.round(r.value / r.n * 100) / 100, n: 1, of: r.n, bill: defaultBillFor(card, r.date), cat: r.cat, sub: r.sub || "" });
+    } else {
+      S.transactions.push({ id: uid(), created: Date.now(), date: r.date, value: r.value, cat: r.cat, sub: c && c.subs.includes(r.sub) ? r.sub : "", desc: r.desc, method: r.method, type: r.type, hours: 0 });
+    }
+  }
+  UI.quick = []; $("#quick-text").value = ""; commit(); renderQuick();
+  toast(rows.length > 1 ? rows.length + " lançamentos adicionados" : "Lançamento adicionado");
+}
+function initQuick() {
+  const box = $("#quick-card"); if (!box || box.dataset.ready) return; box.dataset.ready = 1;
+  const read = () => { UI.quick = qkParse($("#quick-text").value); renderQuick(); };
+  $("#quick-read").addEventListener("click", read);
+  $("#quick-text").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); read(); } });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-qk]"); if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
+    if (b.dataset.qk === "del") { UI.quick.splice(+b.dataset.i, 1); renderQuick(); }
+    if (b.dataset.qk === "clear") { UI.quick = []; renderQuick(); }
+    if (b.dataset.qk === "save") qkSave();
+  });
+  box.addEventListener("change", e => {
+    const f = e.target.closest("[data-qk]"), row = e.target.closest(".qk-row"); if (!f || !row) return;
+    const r = UI.quick[+row.dataset.i]; if (!r) return;
+    if (f.dataset.qk === "date") r.date = f.value || r.date;
+    if (f.dataset.qk === "desc") r.desc = f.value.trim() || r.desc;
+    if (f.dataset.qk === "cat") { r.cat = f.value; r.sub = ""; r.guess = false; }
+    if (f.dataset.qk === "where") { r.card = f.value.startsWith("card:") ? f.value.slice(5) : ""; }
+    renderQuick();
+  });
+}
+
 function renderConsumo() {
   fillTxCats(); renderConsumoChart(); renderConsumoDonut();
   const fc = $("#f-cat"), cur = UI.fCat;
@@ -2133,6 +2351,7 @@ document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("cl
 $("#month-input").addEventListener("change", e => setMonth(e.target.value));
 $("#tx-cat").addEventListener("change", () => { $("#tx-sub").value = ""; fillSubs(); });
 $("#tx-form").addEventListener("submit", submitTx);
+initQuick();
 $("#f-cat").addEventListener("change", e => { UI.fCat = e.target.value; renderConsumo(); });
 $("#f-q").addEventListener("input", e => { UI.fQ = e.target.value; renderConsumo(); });
 $("#cc-cat").addEventListener("change", e => { UI.ccCat = e.target.value; hideTip(); renderConsumoChart(); });
