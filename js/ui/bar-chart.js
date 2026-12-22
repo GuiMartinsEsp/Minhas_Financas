@@ -23,7 +23,7 @@ export function drawBars(el, { data, colors, label, selected, average = 0, onPic
   const hi = top + span * 0.08, lo = low < 0 ? low - span * 0.08 : 0;
   const y = v => T + (hi - v) / (hi - lo) * (H - T - B), y0 = y(0), slot = (W - L - R) / data.length;
   const n = data[0].values.length, bw = Math.min(n > 1 ? 18 : 34, (slot - (n > 1 ? 6 : 8)) / n), skip = Math.ceil(34 / slot), sel = data.findIndex(d => d.mk === selected);
-  let s = `<svg class="chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">`;
+  let s = `<svg class="chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(label)}">`;
   for (const t of niceTicks(lo, hi, 4)) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${fmtK(t)}</text>`;
   const middle = i => L + slot * (i + 0.5), end = data.length - 1;
   data.forEach((d, i) => {

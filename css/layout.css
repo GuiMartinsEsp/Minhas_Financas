@@ -2,7 +2,7 @@
 #top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:var(--bg)}
 #title{margin-right:auto}
 #month-nav{display:flex;align-items:center;background:var(--surface);border-radius:99px;box-shadow:var(--shadow)}
-#month-nav button{display:grid;place-items:center;width:36px;height:44px;border-radius:99px;color:var(--text-2)}
+#month-nav button{display:grid;place-items:center;width:40px;height:44px;border-radius:99px;color:var(--text-2)}
 #month-nav #month-label{width:auto;padding:0 2px;font-size:15px;font-weight:600;color:var(--text);white-space:nowrap}
 #month-nav.away{background:var(--soft)}
 #month-nav.away #month-label{color:var(--accent)}

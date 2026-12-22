@@ -3,20 +3,21 @@
 .btn .ic{width:18px;height:18px}
 .btn.primary{background:var(--accent);color:var(--on-accent)}
 .btn.danger{background:none;color:var(--bad)}
-.btn.small{min-height:36px;padding:6px 14px;font-size:14px}
+.btn.small{position:relative;min-height:36px;padding:6px 14px;font-size:14px}
+.btn.small::after{content:"";position:absolute;inset:-4px 0} /* área de toque de 44px sem crescer o botão */
 .btn.wide{width:100%;margin-top:12px}
 .btn.on-hero{width:100%;margin-top:18px;background:var(--hero-text);color:#1e3a2c}
 .btn:disabled{opacity:.45;cursor:default}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .icon-btn{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:99px;color:var(--text-2)}
-.link{color:var(--accent);font-weight:600;font-size:14px;padding:8px 0;min-height:40px;text-align:left}
+.link{color:var(--accent);font-weight:600;font-size:14px;padding:8px 0;min-height:44px;text-align:left}
 @media (hover:hover){.btn:hover:not(:disabled){filter:brightness(.96)}.icon-btn:hover{background:var(--sunk)}}
 
 /* Cartão */
 .card{padding:20px;border-radius:var(--r-card);background:var(--surface);box-shadow:var(--shadow)}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px;margin-bottom:8px}
 .card-head h2{overflow-wrap:anywhere}
-.card-head select{width:auto;max-width:55%;min-height:40px;padding:6px 32px 6px 14px;font-size:16px}
+.card-head select{width:auto;max-width:55%;min-height:44px;padding:6px 32px 6px 14px;font-size:16px}
 .card-head .icon-btn{margin:-6px -10px -6px 0}
 .hint{color:var(--text-2);font-size:14px;margin-bottom:10px}
 .card-head+.hint{margin-top:-6px}
@@ -49,7 +50,7 @@
 
 /* Subabas */
 .seg{display:flex;gap:2px;padding:4px;border-radius:99px;background:color-mix(in srgb,var(--sunk) 70%,var(--line));overflow-x:auto;scrollbar-width:none}
-.seg button{flex:1 0 auto;min-height:38px;padding:6px 14px;border-radius:99px;font-size:15px;font-weight:550;color:var(--text-2);white-space:nowrap}
+.seg button{flex:1 0 auto;min-height:44px;padding:6px 14px;border-radius:99px;font-size:15px;font-weight:550;color:var(--text-2);white-space:nowrap}
 .seg [aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 @media (min-width:760px){#screen>.seg{justify-self:start;min-width:340px}}
 
@@ -94,7 +95,7 @@
 .meter .bar{margin-top:8px}
 .meter .foot{margin-top:6px;font-size:13px}
 .cash{display:flex;align-items:center;gap:4px;width:118px;padding-left:12px;border-radius:var(--r-in);background:var(--sunk);color:var(--text-2);font-size:14px}
-.cash input{min-height:42px!important;padding:6px 12px 6px 0!important;background:none!important;text-align:right;font-weight:600;color:var(--text)}
+.cash input{min-height:44px!important;padding:6px 12px 6px 0!important;background:none!important;text-align:right;font-weight:600;color:var(--text)}
 .cash:focus-within{outline:2px solid var(--accent)} .cash input:focus{outline:0}
 #add-limit{margin-top:10px}
 
@@ -172,5 +173,6 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 #tooltip div{display:flex;justify-content:space-between;gap:16px;color:var(--text-2)} #tooltip .num{color:var(--text)}
 #toast{position:fixed;z-index:60;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 32px);padding:6px 8px 6px 18px;border-radius:24px;background:var(--text);color:var(--bg);font-size:15px;box-shadow:var(--float)}
 #toast span{padding:7px 10px 7px 0}
-#toast button{min-height:40px;padding:0 12px;font-weight:650;color:color-mix(in srgb,var(--bg) 70%,var(--c1))}
+#toast button{min-height:44px;padding:0 12px;font-weight:650;color:color-mix(in srgb,var(--bg) 70%,var(--c1))}
 @media (min-width:900px){#toast{bottom:28px}}
+@media (max-width:345px){.matrix{font-size:12px}.matrix :is(th,td){padding-inline:3px 0!important;white-space:normal!important}}

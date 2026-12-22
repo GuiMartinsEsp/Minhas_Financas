@@ -3,9 +3,9 @@
 // senão os aparelhos continuam na versão antiga. O resumo (sha256) garante que uma versão nunca se mistura com outra.
 const FILES = {
   "css/base.css": "sha256-MZx5DFRvNpqsoblCJTVzYtxiDzZqcop5r/DTS3Z8pIM=",
-  "css/components.css": "sha256-KxRcHQ0L5VV35drcjXBViO+UCWa52w4lfn4NgjDUIxw=",
-  "css/layout.css": "sha256-uYtC36K8I8x1zxDMjMNeTJs8lLI7iTbyV8/xDGbDxlE=",
-  "css/sheet.css": "sha256-vWVp/wp6ha3ulenKUoL7gqydc4aMwjuaoV0WBjv7u/w=",
+  "css/components.css": "sha256-AqUN/Rf0+Ho1dmll4zZ96owoeou5uYc+I6bkOiwZUl8=",
+  "css/layout.css": "sha256-dMIBxG1xetBqDV12RJNGNc6sG+YcT9+Z1l9HUTDICJ8=",
+  "css/sheet.css": "sha256-N48E9W9ItLwxp/FGGOGIC6Yd0ddig1+QpbojDyCd/Vc=",
   "icons/apple-touch-icon.png": "sha256-Av3ttLsuatK9MgSmWm87wN1c28auuXB3ANXp6P2B1RU=",
   "icons/icon-192.png": "sha256-nl3YhmxcQ+BQmKPw0CsYfYaJOSWdqaarrZTAfMdCpOg=",
   "icons/icon-512.png": "sha256-5iTRUbcvNk5Y3QsqX6CVoH0D+3D38OUC/fjCSUEw1vA=",
@@ -36,12 +36,12 @@ const FILES = {
   "js/screens/painel.js": "sha256-DGJ8/c9Hn0G8K5IruO4hshcuGowTQwKYVSruFeXVXSg=",
   "js/screens/plano.js": "sha256-8DQfarhxPvhZ17yT4fWqRVDIMKJSFnrs2UAlrpoiU7c=",
   "js/screens/reserva.js": "sha256-JIQGKbp8R0E2wLS9LDkvY0q2zrjc9MlzqrCoWSdmJCU=",
-  "js/screens/uber.js": "sha256-hBwhFdxOtr/nLmYn9OKtyedELQ1n3IAS04+jHjsWXHI=",
+  "js/screens/uber.js": "sha256-DTZ/2QoPhvtS3S0Zyjgzy/k8/xNk+PaO1O4zzj0GkTM=",
   "js/state/github-sync.js": "sha256-RzvSCBNEz5rdG2fpTyXW0IhrG6C2rZwETaqu1d1ftE0=",
   "js/state/store.js": "sha256-IWVpR1fZTK22J6wYhzMEvuQpr7USLm5dHkAty0ZtAHM=",
   "js/state/ui.js": "sha256-VAbVfNQ4YZ7MNfzwgFyI5HiDnxDj6bKnSk4IA++HoVg=",
   "js/ui/actions.js": "sha256-dIVXrOVO0H30XaaYtmmudslxq4yokRkTp5AhS4Gs/78=",
-  "js/ui/bar-chart.js": "sha256-MhOy8BI71Fb9SYaTKKX9MxT47x3+uXgxk8wGQC3jZok=",
+  "js/ui/bar-chart.js": "sha256-fJj7A1RBAfHmUoYuONwYVJBSHH6XBzW+SIvNTemltFU=",
   "js/ui/category-colors.js": "sha256-IK69irlxDbw27Y2wjDZY+h6bf0bWve1x9o/aYMf6pOI=",
   "js/ui/donut.js": "sha256-Tsx/mDQXJ+C+GqbPZUsjqwiaCTW7RzXI746Ba4StCR4=",
   "js/ui/html.js": "sha256-ySDnB1ehfI4NX2TleHbk2fj00aZDoZfv16avBb6VTm4=",
@@ -52,7 +52,7 @@ const FILES = {
   "js/ui/tooltip.js": "sha256-KPkgQC1w5D4QNto05VGjhbka6zRxWB1mrB0tOqYXav8=",
   "manifest.webmanifest": "sha256-9dkl/IZr0UKXSzbHVGe/WeL1Q/IG7NI4VCvv3uh5UmI="
 };
-const PREFIX = "minhas-financas-", CACHE = PREFIX + "f759a85ad6d3";
+const PREFIX = "minhas-financas-", CACHE = PREFIX + "1af0176200d2";
 
 self.addEventListener("install", e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);

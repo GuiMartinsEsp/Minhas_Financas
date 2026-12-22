@@ -29,17 +29,17 @@ dialog::backdrop{background:rgba(20,24,20,.45)}
 .amount input::placeholder{color:color-mix(in srgb,var(--text-3) 55%,transparent)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips:empty{display:none}
-.chip{min-height:38px;padding:6px 14px;border-radius:99px;background:var(--sunk);font-size:14px;font-weight:550}
+.chip{min-height:44px;padding:6px 14px;border-radius:99px;background:var(--sunk);font-size:14px;font-weight:550}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 
 .parsed-list{display:grid;gap:10px;margin-top:14px}
 .parsed{padding:12px;border-radius:18px;border:1px solid var(--line)}
 .parsed.err{border-color:transparent;background:var(--warn-soft);color:var(--bad);font-size:14px}
 .parsed-t{display:flex;align-items:center;gap:10px}
-.parsed-t input{flex:1;min-height:40px!important;padding:4px 6px!important;background:none!important;font-weight:600}
+.parsed-t input{flex:1;min-height:44px!important;padding:4px 6px!important;background:none!important;font-weight:600}
 .parsed-t b{font-size:17px}
 .parsed-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.parsed-f>*{min-height:42px!important;padding-block:6px!important;font-size:16px}
+.parsed-f>*{min-height:44px!important;padding-block:6px!important;font-size:16px}
 .parsed-f [data-k=cat]{grid-column:1/-1}
 .guess{outline:2px solid var(--warn-fill);outline-offset:-1px}
 

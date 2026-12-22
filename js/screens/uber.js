@@ -27,7 +27,7 @@ function averages(list) {
   const all = uberTotal(list), withH = list.filter(d => +d.hours > 0), h = uberTotal(withH), k = uberTotal(list.filter(d => +d.km > 0)), hk = uberTotal(withH.filter(d => +d.km > 0));
   const per = (v, n) => n ? fmt(v / n) : "—", gross = t => t.gross + t.extras, cost = t => t.fuel + t.maint;
   const line = (label, a, b, c, strong) => `<tr class="${strong ? "strong" : ""}"><th scope="row">${label}</th><td class="num">${a}</td><td class="num">${b}</td><td class="num">${c}</td></tr>`;
-  return card("Médias", `<table class="matrix"><thead><tr><th></th><th>por dia</th><th>por hora</th><th>por km</th></tr></thead><tbody>
+  return card("Médias", `<table class="matrix"><thead><tr><th><span class="sr">Média de</span></th><th>por dia</th><th>por hora</th><th>por km</th></tr></thead><tbody>
       ${line("Líquido", per(all.net, all.n), per(h.net, h.hours), per(k.net, k.km), true)}
       ${line("Bruto", per(gross(all), all.n), per(gross(h), h.hours), per(gross(k), k.km))}
       ${line("Custo do carro", per(cost(all), all.n), per(cost(h), h.hours), per(cost(k), k.km))}
