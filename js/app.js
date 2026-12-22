@@ -9,7 +9,7 @@ import { goTo, onNavigate, setMonth } from "./ui/navigation.js";
 import { closeSheet, formSheet, initSheet, isSheetOpen } from "./ui/sheet.js";
 import { hideTip } from "./ui/tooltip.js";
 import { hideToast, toast } from "./ui/toast.js";
-import { parseNum } from "./domain/money.js";
+import { fmt, parseNum } from "./domain/money.js";
 import { addMonths, mkLong, mkShort, thisMonth, today } from "./domain/months.js";
 import { txMonth } from "./domain/ledger.js";
 import { removePayment, syncPrepayTx } from "./domain/credit-card.js";
@@ -56,6 +56,12 @@ function drawStatus({ kind, text }) {
   b.className = "icon-btn sync " + kind; b.innerHTML = icon(STATUS_ICON[kind]) + `<span>${text}</span>`;
   b.setAttribute("aria-label", `Dados e backup. ${text}`);
   const bad = $("#sync-alert"); bad.hidden = kind !== "error"; bad.textContent = text;
+}
+
+function showPayments({ added, unread }) {
+  const [p] = added, lost = unread.length ? `Apple Pay: ${unread.length} sem valor em reais, veja em Dados e backup` : "";
+  const ok = !p ? "" : added.length > 1 ? `${added.length} compras do Apple Pay lançadas` : `Apple Pay: ${p.desc}, ${fmt(p.value)}`;
+  toast([ok, lost].filter(Boolean).join(". "), !!p);
 }
 
 /* ---------- Ações ---------- */
@@ -126,6 +132,6 @@ addEventListener("storage", e => { if (e.key === LS_KEY) reload(); });
 onNavigate(draw);
 onChange(({ saved }) => { syncPrepayTx(); draw(); if (!saved) toast("Não consegui salvar no aparelho. Baixe um backup em Dados."); });
 load(); syncPrepayTx(); draw();
-startSync(drawStatus);
+startSync(drawStatus, showPayments);
 registerServiceWorker();
 if (!syncConfig() && !syncSkipped()) openSync();
