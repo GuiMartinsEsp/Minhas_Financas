@@ -71,7 +71,7 @@
 @media (hover:hover){button.row:hover .row-t{color:var(--accent)}}
 .total{display:flex;justify-content:space-between;gap:12px;padding-top:12px;margin-top:4px;border-top:1px solid var(--line);font-weight:650}
 .total+.total{border-top:0;margin-top:0;padding-top:6px;font-weight:550}
-.group-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:18px;font-size:14px;color:var(--text-2)}
+.group-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;margin-top:18px;font-size:14px;color:var(--text-2)}
 .group-h b{flex:none;color:var(--text);font-weight:650;font-size:15px}
 .group-h+.bar{margin-top:6px}
 .sums+.group-h{margin-top:12px}
