@@ -3,7 +3,7 @@
 import { seed } from "../domain/defaults.js";
 
 export const LS_KEY = "minhas-financas-v1";
-const LISTS = ["categories", "recurring", "transactions", "goals", "reserve", "cards", "cardPurchases", "cardPayments", "uber", "imports"];
+const LISTS = ["categories", "recurring", "transactions", "goals", "reserve", "cards", "cardPurchases", "cardPayments", "uber", "imports", "applePaySeen"];
 
 export let S = normalize(seed());
 let undoSnap = null;

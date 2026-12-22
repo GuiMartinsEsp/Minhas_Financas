@@ -103,16 +103,16 @@ export function classify(desc, type) {
   return ok(other ? other.id : "", type === "receita" ? "Outros" : "Diversos", true);
 }
 const cardKey = c => QK_NORM(c.name).replace(/\(.*\)/, "").trim();
-const cardIn = t => cards().find(c => { const nm = cardKey(c); return nm && (" " + t + " ").includes(" " + nm + " "); });
+export const cardIn = t => cards().find(c => { const nm = cardKey(c); return nm && (" " + t + " ").includes(" " + nm + " "); });
+export const mainCard = () => cards().find(c => c.id === "nubank") || cards()[0] || null;
 // "own" é só o texto da linha; "all" inclui o contexto da linha de cima ("Compras no cartão nubank:")
 function findCard(own, all, type, n) {
   if (type === "receita") return null;
-  const main = () => cards().find(c => c.id === "nubank") || cards()[0] || null;
   const ownPay = /\b(pix|debito|dinheiro|boleto)\b/.test(own);
   const named = cardIn(own) || (ownPay ? null : cardIn(all));
   if (named) return named;
-  if (!ownPay && /\b(credito|cartao)\b/.test(all)) return main();
-  return n > 1 ? main() : null;
+  if (!ownPay && /\b(credito|cartao)\b/.test(all)) return mainCard();
+  return n > 1 ? mainCard() : null;
 }
 function findMethod(own, all) {
   const words = [["pix", "Pix"], ["debito", "Débito"], ["dinheiro", "Dinheiro"], ["boleto", "Boleto"]];
