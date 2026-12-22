@@ -173,6 +173,6 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 #tooltip div{display:flex;justify-content:space-between;gap:16px;color:var(--text-2)} #tooltip .num{color:var(--text)}
 #toast{position:fixed;z-index:60;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 32px);padding:6px 8px 6px 18px;border-radius:24px;background:var(--text);color:var(--bg);font-size:15px;box-shadow:var(--float)}
 #toast span{padding:7px 10px 7px 0}
-#toast button{min-height:44px;padding:0 12px;font-weight:650;color:color-mix(in srgb,var(--bg) 70%,var(--c1))}
+#toast button{flex:none;min-height:44px;padding:0 12px;font-weight:650;color:color-mix(in srgb,var(--bg) 70%,var(--c1))}
 @media (min-width:900px){#toast{bottom:28px}}
 @media (max-width:345px){.matrix{font-size:12px}.matrix :is(th,td){padding-inline:3px 0!important;white-space:normal!important}}
