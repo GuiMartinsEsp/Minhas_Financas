@@ -22,4 +22,5 @@ export const monthRange = (a, b) => { const out = []; for (let m = a; m <= b; m 
 
 export const fmtDate = d => { const [, m, dd] = d.split("-"); return dd + "/" + m; };
 export const weekday = ds => DIAS[parseDay(ds).getDay()];
+export const dayLabel = d => { const s = d === today() ? "Hoje" : `${weekday(d)}, ${fmtDate(d)}`; return s.charAt(0).toUpperCase() + s.slice(1); };
 export const daysLeft = mk => mk === thisMonth() ? new Date(+mk.slice(0, 4), +mk.slice(5), 0).getDate() - new Date().getDate() + 1 : 0;

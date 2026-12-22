@@ -21,6 +21,15 @@ export function cardItems(cardId, bm) {
   }
   return out;
 }
+// Os itens da fatura por dia da compra, do mais novo ao mais antigo. Depois, as compras sem data (date "") e as parcelas de compras anteriores (date null).
+export function billByDay(cardId, bm) {
+  const days = new Map();
+  for (const x of cardItems(cardId, bm).sort((a, b) => b.p.value - a.p.value)) {
+    const date = x.k > x.p.n ? null : x.p.date || "";
+    days.set(date, [...(days.get(date) || []), x]);
+  }
+  return [...days].map(([date, items]) => ({ date, items, total: sum(items, x => x.p.value) })).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (a.date === null) - (b.date === null));
+}
 
 /* Pagamento feito antes do mês da fatura conta como gasto no mês em que foi pago;
    no mês da fatura entra só o que falta (as compras são reduzidas na mesma proporção). */

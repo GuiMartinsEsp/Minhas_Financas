@@ -12,19 +12,19 @@ const FILES = {
   "index.html": "sha256-4zXmAagR7ynVL8pw0EJHnonP/IOxLeO4B6XqNUDYzaU=",
   "js/app.js": "sha256-WFsoNfbYzAaiq8pakGERAUr/J5156Mm0XMd9xhb4ju8=",
   "js/domain/categories.js": "sha256-bA2SVQkm5t9SHOjIbk9IhHwp2J3P0RXwXA864TSKHjg=",
-  "js/domain/credit-card.js": "sha256-pnmpm++EwPa2ImG8L+0ARRE0X897md9cebB5lOD+dbk=",
+  "js/domain/credit-card.js": "sha256-MD/+uQTLUKMpQBNy3zGFzqOFr7X8J6N/fWQEldplWN0=",
   "js/domain/defaults.js": "sha256-e0tn500LVW4SksGYp9BVTXSLywp/Bz0+D8NMQQEWjOY=",
   "js/domain/ledger.js": "sha256-17uPAK/6DrAA9XOSBbFVY1fJR+K5lKV1EWhkTnSaGdo=",
   "js/domain/money.js": "sha256-RtwmS+QRZNw22TrgtgxcLZW7rJiQ/0nENRzj04ecjIk=",
-  "js/domain/months.js": "sha256-lRlseMfLQK1dzdtdqZuRuipO843Wb/ZALjKDmArM8fM=",
+  "js/domain/months.js": "sha256-4qYKutrzO3dwDu80z2/RpLDL5TnmDMSFxhUtv+3QnXU=",
   "js/domain/quick-entry.js": "sha256-wiuL4pZWxUr6s4NrNh7noCcr2oFb9fCtTYhaHF/i+Ac=",
   "js/domain/savings.js": "sha256-F59hGOCp0DNieqTAK6LzPyvLToS8oI0U15tJ6GrJxHI=",
   "js/domain/uber.js": "sha256-75jQ2PH0Dp2zwl3R/f2WsrF5MVQKf/Ve+6BAYhzqEK8=",
   "js/import/category-mapping.js": "sha256-zdfEm/K9jxt+H9TWQn7bWu0k4jFyu6uKLkshVjEd5iI=",
   "js/import/spreadsheet-import.js": "sha256-JEYjZv5UY8BLceKPPeaOTDNY2Vjujd98TNtr/BLEsSg=",
   "js/import/xlsx-reader.js": "sha256-Zy9CunuO1z91DLTS+oi/sPjp/3j/7rI+lw3nxPpm+CM=",
-  "js/screens/cartao.js": "sha256-ZF8vpX0rUb2AqVoxwXlh9/TlhqXBTlAGVOmDKESv3QM=",
-  "js/screens/consumo.js": "sha256-uYoUOYHA7YX9ipevHdp/GHxTXuTe+TDhl/4HAkQcrrI=",
+  "js/screens/cartao.js": "sha256-JotYgDtz8lbyd/jXBBBCX2Xlt7BM3DC6yW83peDzmBk=",
+  "js/screens/consumo.js": "sha256-FaEeJjT3y8PVaJTFaMje+YT5lDOQZcF2P9Ni2NMxA9Q=",
   "js/screens/data-sheet.js": "sha256-Os7MhqN3Uf6z1k8ktx+5ZdJwEi1XVtqVKaL10Fb0zuM=",
   "js/screens/entry-form.js": "sha256-mRV4slRPhOe3mmUbHqu8rc3Q/VWhIkpd1j2/yxeDc8k=",
   "js/screens/entry-sheet.js": "sha256-gR2YgiaEu8hKroHHTr/dsMSbpOyO1NtUtVvOtrRd6vo=",
@@ -52,7 +52,7 @@ const FILES = {
   "js/ui/tooltip.js": "sha256-KPkgQC1w5D4QNto05VGjhbka6zRxWB1mrB0tOqYXav8=",
   "manifest.webmanifest": "sha256-9dkl/IZr0UKXSzbHVGe/WeL1Q/IG7NI4VCvv3uh5UmI="
 };
-const PREFIX = "minhas-financas-", CACHE = PREFIX + "5a1db7cb05b5";
+const PREFIX = "minhas-financas-", CACHE = PREFIX + "e32688d97076";
 
 self.addEventListener("install", e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
