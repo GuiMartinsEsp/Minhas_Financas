@@ -7,7 +7,7 @@ import { donut } from "../ui/donut.js";
 import { drawBars, legend, tableView } from "../ui/bar-chart.js";
 import { catColor, catSlot } from "../ui/category-colors.js";
 import { fmt, pct, sum } from "../domain/money.js";
-import { mkLabel, mkLong, mkNear, fmtDate, today, weekday } from "../domain/months.js";
+import { dayLabel, fmtDate, mkLabel, mkLong, mkNear } from "../domain/months.js";
 import { cat, catName, excludedIds, expenseCats, isSaving, isTransfer, savingIds } from "../domain/categories.js";
 import { expensesByCategory, expensesOf, invested, monthsWithTx, planned, plannedCat, txMonth } from "../domain/ledger.js";
 import { cardById } from "../domain/credit-card.js";
@@ -64,10 +64,6 @@ function txRow(t) {
   return row({ ic: catIcon(c), color: t.type === "receita" ? "var(--good)" : catColor(t.cat), title: esc(name), sub, value: (plus ? "+ " : "") + fmt(Math.abs(t.value)), cls: plus ? "plus" : off ? "off" : "",
     action: "edit-entry", data: t.virtual ? { kind: "purchase", id: t.purchaseId } : { kind: "tx", id: t.id } });
 }
-function dayHead(d) {
-  const label = d === today() ? "Hoje" : `${weekday(d)}, ${fmtDate(d)}`;
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
 const group = (label, list) => { const ex = excludedIds(), out = sum(list.filter(t => t.type === "despesa" && !ex.has(t.cat)), t => t.value); return `<div class="group-h"><b>${label}</b><span class="num">${out ? fmt(out) : ""}</span></div><div class="rows">${list.map(txRow).join("")}</div>`; };
 
 function listHTML(mk) {
@@ -78,7 +74,7 @@ function listHTML(mk) {
   const cardsIn = [...new Set(list.filter(t => t.virtual).map(t => t.card))];
   const days = [...new Set(shown.map(t => t.date))];
   return `<p class="foot sums">Entrou <b class="num">${fmt(inn)}</b> · Gastos <b class="num">${fmt(out)}</b>${inv ? ` · Cofrinhos <b class="num">${fmt(inv)}</b>` : ""}</p>`
-    + days.map(d => group(dayHead(d), shown.filter(t => t.date === d))).join("")
+    + days.map(d => group(dayLabel(d), shown.filter(t => t.date === d))).join("")
     + (own.length > shown.length ? `<button type="button" class="btn wide" data-action="more-tx">Ver mais</button>` : "")
     + cardsIn.map(id => group(`Fatura ${esc((cardById(id) || {}).name || "do cartão")}`, list.filter(t => t.virtual && t.card === id).sort((a, b) => b.value - a.value))).join("");
 }
