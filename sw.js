@@ -3,7 +3,7 @@
 // senão os aparelhos continuam na versão antiga. O resumo (sha256) garante que uma versão nunca se mistura com outra.
 const FILES = {
   "css/base.css": "sha256-MZx5DFRvNpqsoblCJTVzYtxiDzZqcop5r/DTS3Z8pIM=",
-  "css/components.css": "sha256-5kIcCqASnlvplITI3V+hPDOL7Q1rY3XL1JCokc8cOuQ=",
+  "css/components.css": "sha256-KxRcHQ0L5VV35drcjXBViO+UCWa52w4lfn4NgjDUIxw=",
   "css/layout.css": "sha256-uYtC36K8I8x1zxDMjMNeTJs8lLI7iTbyV8/xDGbDxlE=",
   "css/sheet.css": "sha256-vWVp/wp6ha3ulenKUoL7gqydc4aMwjuaoV0WBjv7u/w=",
   "icons/apple-touch-icon.png": "sha256-Av3ttLsuatK9MgSmWm87wN1c28auuXB3ANXp6P2B1RU=",
@@ -52,7 +52,7 @@ const FILES = {
   "js/ui/tooltip.js": "sha256-KPkgQC1w5D4QNto05VGjhbka6zRxWB1mrB0tOqYXav8=",
   "manifest.webmanifest": "sha256-9dkl/IZr0UKXSzbHVGe/WeL1Q/IG7NI4VCvv3uh5UmI="
 };
-const PREFIX = "minhas-financas-", CACHE = PREFIX + "a3458d829355";
+const PREFIX = "minhas-financas-", CACHE = PREFIX + "f759a85ad6d3";
 
 self.addEventListener("install", e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);

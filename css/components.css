@@ -117,7 +117,7 @@
 .cat summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 0;cursor:pointer;list-style:none}
 .cat summary::-webkit-details-marker{display:none}
 .cat .row-ic{--c:inherit}
-.cat .row-v{min-width:88px} /* barras do mesmo comprimento, para comparar */
+.cat .row-v{min-width:104px} /* barras do mesmo comprimento, para comparar */
 .cat .share{display:block;height:5px;margin-top:5px;border-radius:99px;background:var(--track);overflow:hidden}
 .cat .share i{display:block;height:100%;border-radius:99px;background:var(--c)}
 .subs{padding:0 0 10px 50px;font-size:14px;color:var(--text-2)}
