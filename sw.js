@@ -1,24 +1,80 @@
-const CACHE = "minhas-financas-v1797872933";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
-// Apaga só as cópias antigas deste app: os outros apps em guimartinsesp.github.io dividem o mesmo espaço de cache.
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("minhas-financas-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener("fetch", e => {
-  const req = e.request, url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin) return;
-  if (req.mode === "navigate") {
-    // a página vem sempre da rede (versão nova na hora); sem internet ou lenta (>4 s), usa a cópia guardada
-    e.respondWith(caches.open(CACHE).then(async c => {
-      const net = fetch(req.url, { cache: "no-cache" }).then(r => { if (r.ok) c.put("index.html", r.clone()); return r; });
-      const hit = await c.match("index.html");
-      if (!hit) return net;
-      return Promise.race([net, new Promise(ok => setTimeout(() => ok(hit), 4000))]).catch(() => hit);
-    }));
-    return;
-  }
-  e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(req, { ignoreSearch: true });
-    const net = fetch(req, { cache: "no-cache" }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
+// Guarda o app inteiro no aparelho, para abrir na hora e sem internet.
+// A lista abaixo é gerada por `node tools/versao.mjs`: rode sempre que mudar qualquer arquivo do app,
+// senão os aparelhos continuam na versão antiga. O resumo (sha256) garante que uma versão nunca se mistura com outra.
+const FILES = {
+  "css/base.css": "sha256-MZx5DFRvNpqsoblCJTVzYtxiDzZqcop5r/DTS3Z8pIM=",
+  "css/components.css": "sha256-5kIcCqASnlvplITI3V+hPDOL7Q1rY3XL1JCokc8cOuQ=",
+  "css/layout.css": "sha256-uYtC36K8I8x1zxDMjMNeTJs8lLI7iTbyV8/xDGbDxlE=",
+  "css/sheet.css": "sha256-vWVp/wp6ha3ulenKUoL7gqydc4aMwjuaoV0WBjv7u/w=",
+  "icons/apple-touch-icon.png": "sha256-Av3ttLsuatK9MgSmWm87wN1c28auuXB3ANXp6P2B1RU=",
+  "icons/icon-192.png": "sha256-nl3YhmxcQ+BQmKPw0CsYfYaJOSWdqaarrZTAfMdCpOg=",
+  "icons/icon-512.png": "sha256-5iTRUbcvNk5Y3QsqX6CVoH0D+3D38OUC/fjCSUEw1vA=",
+  "index.html": "sha256-4zXmAagR7ynVL8pw0EJHnonP/IOxLeO4B6XqNUDYzaU=",
+  "js/app.js": "sha256-WFsoNfbYzAaiq8pakGERAUr/J5156Mm0XMd9xhb4ju8=",
+  "js/domain/categories.js": "sha256-bA2SVQkm5t9SHOjIbk9IhHwp2J3P0RXwXA864TSKHjg=",
+  "js/domain/credit-card.js": "sha256-pnmpm++EwPa2ImG8L+0ARRE0X897md9cebB5lOD+dbk=",
+  "js/domain/defaults.js": "sha256-e0tn500LVW4SksGYp9BVTXSLywp/Bz0+D8NMQQEWjOY=",
+  "js/domain/ledger.js": "sha256-17uPAK/6DrAA9XOSBbFVY1fJR+K5lKV1EWhkTnSaGdo=",
+  "js/domain/money.js": "sha256-RtwmS+QRZNw22TrgtgxcLZW7rJiQ/0nENRzj04ecjIk=",
+  "js/domain/months.js": "sha256-lRlseMfLQK1dzdtdqZuRuipO843Wb/ZALjKDmArM8fM=",
+  "js/domain/quick-entry.js": "sha256-wiuL4pZWxUr6s4NrNh7noCcr2oFb9fCtTYhaHF/i+Ac=",
+  "js/domain/savings.js": "sha256-F59hGOCp0DNieqTAK6LzPyvLToS8oI0U15tJ6GrJxHI=",
+  "js/domain/uber.js": "sha256-75jQ2PH0Dp2zwl3R/f2WsrF5MVQKf/Ve+6BAYhzqEK8=",
+  "js/import/category-mapping.js": "sha256-zdfEm/K9jxt+H9TWQn7bWu0k4jFyu6uKLkshVjEd5iI=",
+  "js/import/spreadsheet-import.js": "sha256-JEYjZv5UY8BLceKPPeaOTDNY2Vjujd98TNtr/BLEsSg=",
+  "js/import/xlsx-reader.js": "sha256-Zy9CunuO1z91DLTS+oi/sPjp/3j/7rI+lw3nxPpm+CM=",
+  "js/screens/cartao.js": "sha256-ZF8vpX0rUb2AqVoxwXlh9/TlhqXBTlAGVOmDKESv3QM=",
+  "js/screens/consumo.js": "sha256-uYoUOYHA7YX9ipevHdp/GHxTXuTe+TDhl/4HAkQcrrI=",
+  "js/screens/data-sheet.js": "sha256-Os7MhqN3Uf6z1k8ktx+5ZdJwEi1XVtqVKaL10Fb0zuM=",
+  "js/screens/entry-form.js": "sha256-mRV4slRPhOe3mmUbHqu8rc3Q/VWhIkpd1j2/yxeDc8k=",
+  "js/screens/entry-sheet.js": "sha256-gR2YgiaEu8hKroHHTr/dsMSbpOyO1NtUtVvOtrRd6vo=",
+  "js/screens/entry-text.js": "sha256-WgKzNLAYUP5FHVja2CIvhHp4tx9IIByzHA2XOUcLrXw=",
+  "js/screens/entry-uber.js": "sha256-UnyGjeaUQZjF+Foi6n4n8SH18cwP7PKEPlyFVEY6vO4=",
+  "js/screens/metas.js": "sha256-+h8hU5p/N3jqN0dk4QAsqpntdAmvIsJUY/QHPAIyWX8=",
+  "js/screens/month-sheet.js": "sha256-kWhrYGPfqUFOFEZ1EwGDGU7Z4GnF8EHKHZVIFculHi0=",
+  "js/screens/orcamento.js": "sha256-8PNs+pMxTfiYB768zyl5fTrxcXtD8eS3bethcv4A0aA=",
+  "js/screens/painel.js": "sha256-DGJ8/c9Hn0G8K5IruO4hshcuGowTQwKYVSruFeXVXSg=",
+  "js/screens/plano.js": "sha256-8DQfarhxPvhZ17yT4fWqRVDIMKJSFnrs2UAlrpoiU7c=",
+  "js/screens/reserva.js": "sha256-JIQGKbp8R0E2wLS9LDkvY0q2zrjc9MlzqrCoWSdmJCU=",
+  "js/screens/uber.js": "sha256-hBwhFdxOtr/nLmYn9OKtyedELQ1n3IAS04+jHjsWXHI=",
+  "js/state/github-sync.js": "sha256-RzvSCBNEz5rdG2fpTyXW0IhrG6C2rZwETaqu1d1ftE0=",
+  "js/state/store.js": "sha256-IWVpR1fZTK22J6wYhzMEvuQpr7USLm5dHkAty0ZtAHM=",
+  "js/state/ui.js": "sha256-VAbVfNQ4YZ7MNfzwgFyI5HiDnxDj6bKnSk4IA++HoVg=",
+  "js/ui/actions.js": "sha256-dIVXrOVO0H30XaaYtmmudslxq4yokRkTp5AhS4Gs/78=",
+  "js/ui/bar-chart.js": "sha256-MhOy8BI71Fb9SYaTKKX9MxT47x3+uXgxk8wGQC3jZok=",
+  "js/ui/category-colors.js": "sha256-IK69irlxDbw27Y2wjDZY+h6bf0bWve1x9o/aYMf6pOI=",
+  "js/ui/donut.js": "sha256-Tsx/mDQXJ+C+GqbPZUsjqwiaCTW7RzXI746Ba4StCR4=",
+  "js/ui/html.js": "sha256-ySDnB1ehfI4NX2TleHbk2fj00aZDoZfv16avBb6VTm4=",
+  "js/ui/icons.js": "sha256-oHRBouI+nSmXq3YTsoDjYJHZdF+19r7lgXceElJ5PXk=",
+  "js/ui/navigation.js": "sha256-PmtQ3mViiVfpYzvqcpmvffl0RZGdriHAQ15hxoZExPk=",
+  "js/ui/sheet.js": "sha256-YziRQ04S+kEoWsphIpZ7hahSFzTNSWErmpbnl0QDHcE=",
+  "js/ui/toast.js": "sha256-+o06IGxsvmq9jLEz/WLnqqE+qZvDi6biBPO/xvgQgC4=",
+  "js/ui/tooltip.js": "sha256-KPkgQC1w5D4QNto05VGjhbka6zRxWB1mrB0tOqYXav8=",
+  "manifest.webmanifest": "sha256-9dkl/IZr0UKXSzbHVGe/WeL1Q/IG7NI4VCvv3uh5UmI="
+};
+const PREFIX = "minhas-financas-", CACHE = PREFIX + "a3458d829355";
+
+self.addEventListener("install", e => e.waitUntil((async () => {
+  const cache = await caches.open(CACHE);
+  await Promise.all(Object.entries(FILES).map(async ([path, integrity]) => {
+    const r = await fetch(path, { cache: "reload", integrity });
+    if (!r.ok) throw new Error(path + ": " + r.status);
+    await cache.put(path, r);
   }));
+  await self.skipWaiting();
+})()));
+
+// Apaga só as versões antigas deste app: outros apps no mesmo endereço dividem o espaço de cache.
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  const old = (await caches.keys()).filter(k => k.startsWith(PREFIX) && k !== CACHE);
+  await Promise.all(old.map(k => caches.delete(k)));
+  await self.clients.claim();
+})()));
+
+self.addEventListener("fetch", e => {
+  const { request: req } = e, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  const path = req.mode === "navigate" ? "index.html" : decodeURI(url.pathname.slice(new URL(self.registration.scope).pathname.length));
+  if (!(path in FILES)) return;
+  e.respondWith(caches.open(CACHE).then(c => c.match(path)).then(hit => hit || fetch(req)));
 });

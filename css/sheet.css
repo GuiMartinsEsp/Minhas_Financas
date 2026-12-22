@@ -1,0 +1,58 @@
+/* Janela: sobe de baixo no celular, fica no centro no computador */
+dialog{position:fixed;inset:auto 0 var(--kb);width:100%;max-width:none;max-height:calc(100dvh - var(--kb) - 28px);margin:0;padding:0;border:0;border-radius:28px 28px 0 0;background:var(--surface);color:var(--text);overflow:auto;overscroll-behavior:contain;box-shadow:var(--float)}
+dialog::backdrop{background:rgba(20,24,20,.45)}
+.sheet-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 12px 8px 22px;background:var(--surface)}
+.sheet-head h2{font:600 23px/1.2 var(--serif)}
+.sheet-body{padding:4px 22px 18px}
+.sheet-foot{position:sticky;bottom:0;z-index:2;display:flex;justify-content:space-between;gap:10px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.sheet-foot .primary{flex:1;min-height:50px;font-size:16px}
+.sheet-body>.seg{margin-bottom:18px}
+.sheet-body .seg button{padding-inline:8px}
+.sheet-body section+section{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.sheet-body section h3{margin-bottom:8px} .sheet-body section .btns{margin-top:0} .sheet-body section>.btn{margin-top:10px} .sheet-body section .hint{margin:8px 0 12px}
+@media (min-width:700px){
+  dialog{inset:0;margin:auto;width:min(540px,94vw);height:fit-content;max-height:88vh;border-radius:26px}
+  dialog.small{width:min(400px,94vw)}
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:699px){dialog[open]{animation:up .22s cubic-bezier(.2,.8,.3,1)}@keyframes up{from{transform:translateY(40px);opacity:0}}}
+
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.field{display:grid;gap:6px;align-content:start}
+.field label{font-size:14px;color:var(--text-2);font-weight:500}
+.wide{grid-column:1/-1}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}
+.form-err{margin-top:12px;color:var(--bad);font-weight:600;font-size:15px}
+
+.amount{margin:20px 0 18px;text-align:center}
+.amount label{color:var(--text-2);font-size:14px}
+.amount input{text-align:center;min-height:58px!important;padding:0!important;background:none!important;border:0!important;outline:0!important;font-size:46px!important;font-weight:650;letter-spacing:-.03em;color:var(--text);caret-color:var(--accent)}
+.amount input::placeholder{color:color-mix(in srgb,var(--text-3) 55%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips:empty{display:none}
+.chip{min-height:38px;padding:6px 14px;border-radius:99px;background:var(--sunk);font-size:14px;font-weight:550}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+
+.parsed-list{display:grid;gap:10px;margin-top:14px}
+.parsed{padding:12px;border-radius:18px;border:1px solid var(--line)}
+.parsed.err{border-color:transparent;background:var(--warn-soft);color:var(--bad);font-size:14px}
+.parsed-t{display:flex;align-items:center;gap:10px}
+.parsed-t input{flex:1;min-height:40px!important;padding:4px 6px!important;background:none!important;font-weight:600}
+.parsed-t b{font-size:17px}
+.parsed-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.parsed-f>*{min-height:42px!important;padding-block:6px!important;font-size:16px}
+.parsed-f [data-k=cat]{grid-column:1/-1}
+.guess{outline:2px solid var(--warn-fill);outline-offset:-1px}
+
+.uber-res{margin-top:18px;padding:16px 18px;border-radius:18px;background:var(--sunk)}
+.uber-net{display:grid;color:var(--text-2);font-size:14px}
+.uber-net b{font-size:32px;font-weight:650;letter-spacing:-.03em;line-height:1.15;color:var(--text)} .uber-net b.neg{color:var(--bad)}
+.uber-lines{margin-top:10px}
+.uber-lines>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.uber-lines small{display:block} .uber-lines b{font-weight:600}
+
+.year{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.months button{position:relative;min-height:54px;border-radius:14px;background:var(--sunk);font-weight:550;color:var(--text-2)}
+.months .used{color:var(--text)} .months .used::after{content:"";position:absolute;left:50%;bottom:8px;width:5px;height:5px;margin-left:-2.5px;border-radius:9px;background:var(--accent)}
+.months .now{box-shadow:inset 0 0 0 2px var(--accent)}
+.months [aria-pressed=true]{background:var(--accent);color:var(--on-accent)} .months [aria-pressed=true]::after{background:var(--on-accent)}

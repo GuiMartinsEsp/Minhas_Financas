@@ -1,0 +1,9 @@
+{
+  "name": "minhas-financas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "versao": "node tools/versao.mjs",
+    "test": "node --test && node tools/versao.mjs --check"
+  }
+}

@@ -1,0 +1,60 @@
+/* Cores, letras e o básico. Creme, verde-floresta e terracota. */
+:root{
+  color-scheme:light;
+  --bg:#f3efe6; --surface:#fffdf8; --sunk:#f0eadd; --line:#e6dfd0;
+  --text:#1e2a22; --text-2:#5f5e54; --text-3:#6e6b60;
+  --accent:#2f5d46; --on-accent:#fff; --soft:#e2ebe3;
+  --hero:#234a38; --hero-2:#2f5d48; --hero-text:#f7f2e6; --hero-muted:#b9cdbf; --hero-warm:#f0a884;
+  --good:#2c6b43; --bad:#a84a28; --bad-fill:#c4532f; --warn-fill:#c9961a; --warn-soft:#f8e6dc;
+  --s1:#2f5d46; --s2:#c96f4a; --track:#e8e2d5;
+  /* categorias: ordem validada para daltonismo (sempre com nome e valor ao lado) */
+  --c1:#178a5e; --c2:#5b6fd6; --c3:#e07a4f; --c4:#2f9fc0; --c5:#c9961a; --c6:#a855b5; --c7:#89a832; --c8:#d9535f; --c-other:#a7a297;
+  /* partes do plano: fixas, limites, metas, sobra */
+  --p1:#2f5d46; --p2:#c96f4a; --p3:#d9a93a; --p4:#d5cfbf;
+  --shadow:0 1px 2px rgba(60,50,30,.05),0 8px 24px rgba(60,50,30,.05);
+  --float:0 2px 6px rgba(40,35,20,.10),0 12px 32px rgba(40,35,20,.18);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --r-card:22px; --r-in:12px; --kb:0px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#121311; --surface:#1c1d1a; --sunk:#282924; --line:#30312c;
+    --text:#ecebe6; --text-2:#aeaca2; --text-3:#98958b;
+    --accent:#6dbb93; --on-accent:#0f1a13; --soft:#1f2e25;
+    --hero:#1d3a2d; --hero-2:#2a4d3d; --hero-text:#f2efe6; --hero-muted:#b5c9bc; --hero-warm:#f0a884;
+    --good:#6fc796; --bad:#f08f78; --bad-fill:#e0714f; --warn-fill:#d0a02c; --warn-soft:#3a2a21;
+    --s1:#5fae86; --s2:#e08a64; --track:#30312b;
+    --c5:#b8881a; --c-other:#7d7a70;
+    --p1:#5fae86; --p2:#e08a64; --p3:#d0a02c; --p4:#4a4b43;
+    --shadow:none; --float:0 0 0 1px rgba(255,255,255,.06),0 12px 32px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+ul{list-style:none}
+h1{font:600 30px/1.1 var(--serif);letter-spacing:-.01em}
+h2{font-size:17px;font-weight:650;letter-spacing:-.01em;line-height:1.3}
+h3{font-size:15px;font-weight:650}
+small{font-size:13px;color:var(--text-2);font-weight:400}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--bad)} .pos{color:var(--good)} .muted{color:var(--text-2)}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+
+/* Campos: 16px, senão o iPhone dá zoom ao tocar */
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:46px;padding:10px 14px;font-size:16px;background:var(--sunk);border:1px solid transparent;border-radius:var(--r-in);appearance:none;-webkit-appearance:none}
+input::placeholder,textarea::placeholder{color:var(--text-3)}
+select{padding-right:34px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,var(--text-2) 50%),linear-gradient(-45deg,transparent 50%,var(--text-2) 50%);background-size:6px 6px;background-position:right 19px center,right 13px center;background-repeat:no-repeat}
+textarea{resize:vertical;line-height:1.5}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none;margin:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+@media (prefers-reduced-motion:no-preference){.bar span,.flow i,.bill i{transition:width .25s,height .25s}}
+@media print{#nav,#toast,.btn,.icon-btn,.seg{display:none!important}}
