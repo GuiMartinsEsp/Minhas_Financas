@@ -2,7 +2,7 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { S, adopt, commit, replaceAll, snapshot, undo } from "../js/state/store.js";
 import { actual, actualCat, invested, planned, saldoMes } from "../js/domain/ledger.js";
-import { addPurchase, billMonths, billRemaining, billTotal, cardById, defaultBillFor, payBill, removePayment, syncPrepayTx } from "../js/domain/credit-card.js";
+import { addPurchase, billByDay, billMonths, billRemaining, billTotal, cardById, defaultBillFor, payBill, removePayment, syncPrepayTx } from "../js/domain/credit-card.js";
 import { goalsMonthly, reserveYield } from "../js/domain/savings.js";
 import { uberCalc, weekOf } from "../js/domain/uber.js";
 import { sampleData } from "./sample-data.js";
@@ -31,6 +31,13 @@ test("compra parcelada aparece uma vez em cada fatura", () => {
   addPurchase({ card: cardById("nubank"), date: "2026-03-10", desc: "Livro", total: 90, of: 2, cat: "pessoal" });
   assert.deepEqual(["2026-03", "2026-04", "2026-05", "2026-06"].map(m => billTotal("nubank", m)), [60, 105, 105, 0]);
   assert.deepEqual(billMonths("nubank"), ["2026-03", "2026-04", "2026-05"]);
+});
+test("fatura separada por dia, com as parcelas antigas no fim", () => {
+  const nubank = cardById("nubank"), buy = (date, desc, total) => addPurchase({ card: nubank, date, desc, total, of: 1, bill: "2026-04", cat: "pessoal" });
+  buy("2026-03-10", "Livro", 30); buy("2026-03-12", "Café", 8); buy("2026-03-10", "Camisa", 50); buy("", "Sem data", 5);
+  const days = billByDay("nubank", "2026-04");
+  assert.deepEqual(days.map(d => [d.date, d.total, d.items.map(x => x.p.desc)]), [["2026-03-12", 8, ["Café"]], ["2026-03-10", 80, ["Camisa", "Livro"]], ["", 5, ["Sem data"]], [null, 60, ["Tênis"]]]);
+  assert.deepEqual(billByDay("nubank", "2026-03").map(d => d.date), ["2026-02-20"]);
 });
 test("pagar a fatura não conta o gasto duas vezes", () => {
   const before = saldoMes("2026-03");

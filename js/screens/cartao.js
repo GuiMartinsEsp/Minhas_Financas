@@ -7,10 +7,10 @@ import { catColor } from "../ui/category-colors.js";
 import { formSheet } from "../ui/sheet.js";
 import { toast } from "../ui/toast.js";
 import { fmt, fmtK, sum } from "../domain/money.js";
-import { fmtDate, mkLabel, mkNear, mkShort, monthDiff, thisMonth, today } from "../domain/months.js";
+import { dayLabel, fmtDate, mkLabel, mkNear, mkShort, monthDiff, thisMonth, today } from "../domain/months.js";
 import { cat, catName } from "../domain/categories.js";
 import { saldoMes } from "../domain/ledger.js";
-import { billMonths, billPaid, billPeriod, billRemaining, billTotal, cardById, cardItems, cards, lastBill, openBill, payBill, paymentsOf, prepaid, splitOf } from "../domain/credit-card.js";
+import { billByDay, billMonths, billPaid, billPeriod, billRemaining, billTotal, cardById, cards, lastBill, openBill, payBill, paymentsOf, prepaid, splitOf } from "../domain/credit-card.js";
 
 export const title = "Cartão";
 export const usesMonth = false;
@@ -40,13 +40,13 @@ function timeline(c, months, open) {
 }
 
 function purchases(c, bm) {
-  const items = cardItems(c.id, bm).sort((a, b) => (b.k === b.p.n ? b.p.date : "").localeCompare(a.k === a.p.n ? a.p.date : "") || b.p.value - a.p.value);
   const pays = paymentsOf(c.id, bm), sp = splitOf(c), pre = prepaid(c.id, bm), period = billPeriod(c, bm);
-  const rows = items.map(({ p, k }) => row({
+  const item = ({ p, k }) => row({
     ic: catIcon(cat(p.cat)), color: catColor(p.cat), title: esc(p.desc), value: (p.value < 0 ? "+ " : "") + fmt(Math.abs(p.value)), cls: p.value < 0 ? "plus" : "",
-    sub: [esc(catName(p.cat)), k === p.n && p.date ? fmtDate(p.date) : ""].filter(Boolean).join(" · "), note: p.of > 1 ? `${k} de ${p.of}` : "", action: "edit-entry", data: { kind: "purchase", id: p.id }
-  })).join("");
-  return card("Compras", (rows ? `<div class="rows">${rows}</div>${totalLine("Total da fatura", fmt(billTotal(c.id, bm)))}` : empty("Nenhuma compra nesta fatura."))
+    sub: esc(catName(p.cat)), note: p.of > 1 ? `${k} de ${p.of}` : "", action: "edit-entry", data: { kind: "purchase", id: p.id }
+  });
+  const rows = billByDay(c.id, bm).map(d => `<div class="group-h"><b>${d.date ? dayLabel(d.date) : d.date === null ? "Parcelas de compras anteriores" : "Sem data"}</b><span class="num">${fmt(d.total)}</span></div><div class="rows">${d.items.map(item).join("")}</div>`).join("");
+  return card("Compras", (rows ? `${rows}${totalLine("Total da fatura", fmt(billTotal(c.id, bm)))}` : empty("Nenhuma compra nesta fatura."))
     + (sp > 1 ? totalLine(`Sua parte (dividido por ${sp})`, fmt(billTotal(c.id, bm) / sp)) + `<p class="foot">Você paga a fatura inteira e recebe ${fmt(billTotal(c.id, bm) * (sp - 1) / sp)}${c.splitWith ? " de " + esc(c.splitWith) : " dos outros"}.</p>` : "")
     + (pays.length ? `<div class="group-h"><b>Pagamentos</b></div>${pays.map(x => `<div class="line"><span>${fmtDate(x.date)}</span><span class="num">${fmt(x.value)}</span><button type="button" class="icon-btn" data-action="del-payment" data-id="${x.id}" aria-label="Excluir pagamento de ${fmt(x.value)}">${icon("trash")}</button></div>`).join("")}` : "")
     + (pre ? notice("info", `${fmt(pre)} foram pagos antes e contam como gasto do mês em que você pagou. Em ${mkNear(bm)} entra só o que falta.`) : ""),
