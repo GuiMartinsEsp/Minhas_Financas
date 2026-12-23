@@ -4,6 +4,7 @@ import { excludedIds, notCounted, savingIds } from "./categories.js";
 import { cardInstCat, cardVirtualTx, prepaidIn } from "./credit-card.js";
 import { addMonths, monthDiff, monthRange, thisMonth } from "./months.js";
 import { sum } from "./money.js";
+import { QK_NORM } from "./quick-entry.js";
 
 export const isActive = (r, mk) => (!r.start || mk >= r.start) && (!r.end || mk <= r.end);
 export const txMonth = mk => S.transactions.filter(t => t.date && t.date.slice(0, 7) === mk).concat(cardVirtualTx(mk));
@@ -14,8 +15,14 @@ export const expensesOf = mk => { const ex = excludedIds(); return txMonth(mk).f
 export const actual = (mk, type) => { const ex = excludedIds(); return sum(txMonth(mk).filter(t => t.type === type && !ex.has(t.cat)), t => t.value); };
 export const actualCat = (cid, mk) => sum(txMonth(mk).filter(t => t.cat === cid), t => t.value);
 export const invested = mk => { const sv = savingIds(); return sum(txMonth(mk).filter(t => sv.has(t.cat)), t => t.value); };
-// Saldo do mês = entrou − gastos − aportes nos cofrinhos. É o mesmo número no Painel e no Cartão.
-export const saldoMes = (mk = thisMonth()) => actual(mk, "receita") - actual(mk, "despesa") - invested(mk);
+
+// Desde este mês o saldo já começa com o que sobrou (ou faltou) no anterior. O histórico de antes fica como estava.
+const CARRY_FROM = "2027-01";
+// "Mês passado" lançado à mão (receita, ou despesa se faltou) vale no lugar da sobra automática, para não contar em dobro
+const isManualCarry = t => [t.desc, t.sub].some(x => /^((sobra|saldo)( d[oe])? )?mes passado$/.test(QK_NORM(x).trim()));
+export const carried = mk => mk < CARRY_FROM || (mk <= thisMonth() && txMonth(mk).some(isManualCarry)) ? 0 : saldoMes(addMonths(mk, -1));
+// Saldo do mês = veio do anterior + entrou − gastos − aportes nos cofrinhos (mês futuro: pelo plano). É o mesmo número no Painel e no Cartão.
+export const saldoMes = (mk = thisMonth()) => carried(mk) + (mk > thisMonth() ? planned(mk, "receita") - planned(mk, "despesa") : actual(mk, "receita") - actual(mk, "despesa") - invested(mk));
 
 // Planejado = contas fixas + o maior entre o limite da categoria e o que já está nas faturas do cartão
 export const plannedCat = (c, mk) => sum(recOfCat(c.id, mk), r => r.value) + Math.max(+c.extra || 0, cardInstCat(c.id, mk)) + (c.id === "cartoes" ? prepaidIn(mk) : 0);
