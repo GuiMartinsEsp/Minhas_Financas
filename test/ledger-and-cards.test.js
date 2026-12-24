@@ -1,19 +1,52 @@
-import { beforeEach, test } from "node:test";
+import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { S, adopt, commit, replaceAll, snapshot, undo } from "../js/state/store.js";
-import { actual, actualCat, invested, planned, saldoMes } from "../js/domain/ledger.js";
+import { actual, actualCat, carried, invested, planned, saldoMes } from "../js/domain/ledger.js";
 import { addPurchase, billByDay, billMonths, billRemaining, billTotal, cardById, defaultBillFor, payBill, removePayment, syncPrepayTx } from "../js/domain/credit-card.js";
 import { goalsMonthly, reserveYield } from "../js/domain/savings.js";
 import { uberCalc, weekOf } from "../js/domain/uber.js";
 import { sampleData } from "./sample-data.js";
 
 beforeEach(() => replaceAll(sampleData()));
+afterEach(() => mock.timers.reset());
+const setToday = day => mock.timers.enable({ apis: ["Date"], now: new Date(day + "T12:00:00") });
+const addTx = (date, type, value, desc) => S.transactions.push({ id: date + desc, date, value, cat: type === "receita" ? "r_outras" : "mercado", sub: "", desc, method: "", type, hours: 0 });
 
 test("saldo = entrou − gastos (com a parcela do cartão) − cofrinhos", () => {
   assert.equal(actual("2026-03", "receita"), 2000);
   assert.equal(actual("2026-03", "despesa"), 800 + 100.5 + 60);
   assert.equal(invested("2026-03"), 150);
   assert.equal(saldoMes("2026-03"), 889.5);
+});
+test("a sobra passa para o mês seguinte a partir de jan/2027, sem mexer no histórico", () => {
+  setToday("2027-02-10");
+  addTx("2026-12-05", "receita", 500, "Bico"); addTx("2027-01-05", "despesa", 120, "Feira");
+  assert.deepEqual([carried("2026-12"), saldoMes("2026-12")], [0, 500]);
+  assert.deepEqual([carried("2027-01"), saldoMes("2027-01")], [500, 380]);
+  assert.equal(carried("2027-02"), 380);
+});
+test("se faltou, a falta também passa", () => {
+  setToday("2027-01-10");
+  addTx("2026-12-05", "despesa", 70, "Feira");
+  assert.deepEqual([carried("2027-01"), saldoMes("2027-01")], [-70, -70]);
+});
+test("\"Mês passado\" lançado à mão vale no lugar da sobra automática", () => {
+  setToday("2027-01-10");
+  addTx("2026-12-05", "receita", 500, "Bico"); addTx("2027-01-03", "receita", 40, "Uber do mês passado");
+  assert.equal(saldoMes("2027-01"), 540);
+  addTx("2027-01-01", "receita", 450, "Mes passado");
+  assert.deepEqual([carried("2027-01"), saldoMes("2027-01")], [0, 490]);
+  S.transactions.pop(); addTx("2027-01-01", "despesa", 30, "Mês passado");
+  assert.deepEqual([carried("2027-01"), saldoMes("2027-01")], [0, 10]);
+});
+test("mês futuro: o plano mais o saldo de hoje, acumulando", () => {
+  setToday("2026-12-22");
+  S.recurring.forEach(r => { r.end = null; });
+  addTx("2026-12-05", "receita", 500, "Bico");
+  assert.equal(saldoMes("2027-01"), 500 + 2000 - 800 - 300 - 200);
+  assert.equal(saldoMes("2027-02"), 500 + 2 * 700);
+  addTx("2027-01-01", "receita", 500, "Mês passado"); // adiantado, com data futura: ainda não conta
+  assert.equal(saldoMes("2027-01"), 1200);
 });
 test("plano = contas fixas + limites, só enquanto a conta existe", () => {
   assert.equal(planned("2026-03", "receita"), 2000);
