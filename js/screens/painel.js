@@ -8,7 +8,7 @@ import { catColor } from "../ui/category-colors.js";
 import { fmt, num, sum } from "../domain/money.js";
 import { addMonths, daysLeft, mkLabel, mkLong, mkName, mkNear, mkShort, thisMonth } from "../domain/months.js";
 import { expenseCats } from "../domain/categories.js";
-import { actual, actualCat, historyMonths, invested, paidRecIds, planned, plannedCat, recurringOf, saldoMes, txMonth } from "../domain/ledger.js";
+import { actual, actualCat, carried, historyMonths, invested, paidRecIds, planned, plannedCat, recurringOf, saldoMes, txMonth } from "../domain/ledger.js";
 import { billRemaining, billTotal, cards, openBill, prepaid, splitOf } from "../domain/credit-card.js";
 import { reserveTotal, reserveYield } from "../domain/savings.js";
 import { setMonth } from "../ui/navigation.js";
@@ -17,23 +17,28 @@ export const title = "Painel";
 
 function monthNumbers(mk) {
   if (mk > thisMonth()) {
-    const inn = planned(mk, "receita"), out = planned(mk, "despesa");
-    return { future: true, inn, out, saldo: inn - out };
+    return { future: true, inn: planned(mk, "receita"), uber: planned(mk, "receita", c => c.hours), out: planned(mk, "despesa"), carry: carried(mk), saldo: saldoMes(mk) };
   }
   const spent = actual(mk, "despesa"), saved = invested(mk);
-  return { future: false, inn: actual(mk, "receita"), spent, saved, out: spent + saved, saldo: saldoMes(mk) };
+  return { future: false, inn: actual(mk, "receita"), spent, saved, out: spent + saved, carry: carried(mk), saldo: saldoMes(mk) };
+}
+
+function carryLine(mk, v) {
+  if (Math.abs(v) < 0.005) return "";
+  const prev = addMonths(mk, -1), now = thisMonth(), up = v > 0;
+  return `<dd class="sm">${up ? "mais" : "menos"} ${fmt(Math.abs(v))} da ${up ? "sobra" : "falta"} ${prev > now ? "prevista " : ""}de ${mkName(prev)}${prev === now ? " até agora" : ""}</dd>`;
 }
 
 function hero(mk) {
-  const n = monthNumbers(mk), base = Math.max(n.inn, n.out, 1), w = v => (Math.max(0, v) / base * 100).toFixed(1) + "%";
-  const tag = n.future ? "previsto, sem contar o Uber" : n.saldo >= 0 ? "sobrou no mês" : "faltou no mês";
+  const n = monthNumbers(mk), base = Math.max(n.inn + n.carry, n.out, 1), w = v => (Math.max(0, v) / base * 100).toFixed(1) + "%";
+  const tag = n.future ? n.uber > 0 ? `previsto, contando com ${fmt(n.uber)} de Uber` : "previsto" : (n.saldo >= 0 ? "sobrou" : "faltou") + (n.carry ? "" : " no mês");
   return `<section class="hero">
     <p class="hero-l">${n.future ? "Saldo previsto" : "Saldo"} de ${mkNear(mk)}</p>
     <p class="hero-v num">${fmt(n.saldo)}</p>
     <p class="hero-tag ${n.saldo < 0 ? "bad" : ""}">${tag}</p>
     <div class="flow" aria-hidden="true">${n.future ? `<i class="spent" style="width:${w(n.out)}"></i>` : `<i class="spent" style="width:${w(n.spent)}"></i><i class="saved" style="width:${w(n.saved)}"></i>`}</div>
     <dl class="hero-pair">
-      <div><dt>${icon("in")}${n.future ? "Deve entrar" : "Entrou"}</dt><dd class="num">${fmt(n.inn)}</dd></div>
+      <div><dt>${icon("in")}${n.future ? "Deve entrar" : "Entrou"}</dt><dd class="num">${fmt(n.inn)}</dd>${carryLine(mk, n.carry)}</div>
       <div><dt>${icon("out")}${n.future ? "Deve sair" : "Saiu da conta"}</dt><dd class="num">${fmt(n.out)}</dd>${n.saved ? `<dd class="sm">${fmt(n.spent)} de gastos e ${fmt(n.saved)} nos cofrinhos</dd>` : ""}</div>
     </dl></section>`;
 }
@@ -96,19 +101,21 @@ export function render() {
   return `<div class="cols">${hero(mk)}<div class="stack">${budgetCard(mk)}${billsCard(mk)}</div></div>` + more("painel", () => `
     <div class="cols">${limitsCard(mk)}<div class="stack">${commitmentsCard(mk)}${uberCard(mk)}${savingsCard()}</div></div>
     ${card("Histórico", `<div id="history"></div>`, { hint: "O que entrou e o que foi gasto em cada mês. Toque num mês para abrir." })}
-    ${card("Próximos 12 meses", `<div id="projection"></div>`, { hint: "Quanto deve sobrar ou faltar pelo plano, sem contar o Uber nem gastos fora do previsto." })}`);
+    ${card("Próximos 12 meses", `<div id="projection"></div>`, { hint: "Quanto deve sobrar ou faltar pelo plano, somando a sobra do mês anterior e o Uber previsto. Não conta as metas nem gastos fora do previsto." })}`);
 }
 
 function drawHistory(el, mk) {
-  const data = historyMonths(mk).map(m => { const i = actual(m, "receita"), o = actual(m, "despesa"), v = invested(m); return { mk: m, values: [i, o], tip: [["Entrou", i], ["Gastos", o], ["Cofrinhos", v], ["Saldo", i - o - v]] }; });
+  const months = historyMonths(mk), carry = months.some(carried) ? ["Do mês anterior"] : [];
+  const data = months.map(m => { const i = actual(m, "receita"), o = actual(m, "despesa"), v = invested(m), c = carried(m); return { mk: m, values: [i, o], tip: [...carry.map(l => [l, c]), ["Entrou", i], ["Gastos", o], ["Cofrinhos", v], ["Saldo", c + i - o - v]] }; });
   if (!data.length) { el.innerHTML = empty("Ainda não há lançamentos."); return; }
   drawBars(el, { data, selected: mk, label: "Entradas e gastos por mês", colors: (v, k) => k ? "var(--s2)" : "var(--s1)", onPick: setMonth });
-  el.insertAdjacentHTML("beforeend", legend([["var(--s1)", "entrou"], ["var(--s2)", "gastos"]]) + tableView(["Mês", "Entrou", "Gastos", "Cofrinhos", "Saldo"], data.map(d => [mkLabel(d.mk), ...d.tip.map(t => fmt(t[1]))])));
+  el.insertAdjacentHTML("beforeend", legend([["var(--s1)", "entrou"], ["var(--s2)", "gastos"]]) + tableView(["Mês", ...carry, "Entrou", "Gastos", "Cofrinhos", "Saldo"], data.map(d => [mkLabel(d.mk), ...d.tip.map(t => fmt(t[1]))])));
 }
 function drawProjection(el, mk) {
-  const data = Array.from({ length: 12 }, (_, i) => addMonths(mk, i)).map(m => { const i = planned(m, "receita"), o = planned(m, "despesa"); return { mk: m, values: [i - o], tip: [["Deve entrar", i], ["Deve sair", o], ["Saldo", i - o]] }; });
+  const from = mk > thisMonth() ? mk : addMonths(thisMonth(), 1);
+  const data = Array.from({ length: 12 }, (_, i) => addMonths(from, i)).map(m => { const c = carried(m), i = planned(m, "receita"), o = planned(m, "despesa"), s = saldoMes(m); return { mk: m, values: [s], tip: [["Do mês anterior", c], ["Deve entrar", i], ["Deve sair", o], ["Saldo", s]] }; });
   drawBars(el, { data, label: "Saldo previsto por mês", colors: v => v >= 0 ? "var(--s1)" : "var(--s2)" });
-  el.insertAdjacentHTML("beforeend", legend([["var(--s1)", "sobra"], ["var(--s2)", "falta"]]) + tableView(["Mês", "Deve entrar", "Deve sair", "Saldo"], data.map(d => [mkLabel(d.mk), ...d.tip.map(t => fmt(t[1]))])));
+  el.insertAdjacentHTML("beforeend", legend([["var(--s1)", "sobra"], ["var(--s2)", "falta"]]) + tableView(["Mês", "Do mês anterior", "Deve entrar", "Deve sair", "Saldo"], data.map(d => [mkLabel(d.mk), ...d.tip.map(t => fmt(t[1]))])));
 }
 export function mount(root) {
   const h = root.querySelector("#history"), p = root.querySelector("#projection");
