@@ -4,6 +4,7 @@ import { UI, lastEntryMode, saveEntryMode } from "../state/ui.js";
 import { $, segmented } from "../ui/html.js";
 import { closeSheet, openSheet } from "../ui/sheet.js";
 import { toast } from "../ui/toast.js";
+import { removeTransaction } from "../domain/credit-card.js";
 import { textEntry } from "./entry-text.js";
 import { formEntry } from "./entry-form.js";
 import { uberEntry } from "./entry-uber.js";
@@ -25,5 +26,7 @@ export const switchMode = mode => { if (mode !== "uber") saveEntryMode(mode); op
 const LISTS = { tx: ["transactions", "Lançamento excluído"], purchase: ["cardPurchases", "Compra excluída do cartão"], uber: ["uber", "Dia excluído"] };
 export function deleteEntry({ kind, id }) {
   const [list, msg] = LISTS[kind];
-  snapshot(); S[list] = S[list].filter(x => x.id !== id); closeSheet(); commit(); toast(msg, true);
+  snapshot();
+  if (kind === "tx") removeTransaction(id); else S[list] = S[list].filter(x => x.id !== id);
+  closeSheet(); commit(); toast(msg, true);
 }

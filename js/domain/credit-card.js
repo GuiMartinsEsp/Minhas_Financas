@@ -96,6 +96,11 @@ export function removePayment(id) {
   if (t && !t.srcId) S.transactions = S.transactions.filter(y => y !== t);
   S.cardPayments = S.cardPayments.filter(p => p.id !== id);
 }
+// Apagar o lançamento que pagou a fatura apaga também o pagamento, senão a fatura continua como paga
+export function removeTransaction(id) {
+  S.transactions = S.transactions.filter(t => t.id !== id);
+  S.cardPayments = S.cardPayments.filter(x => x.txId !== id);
+}
 
 /* Ao importar do Budget: “Cartão” com o mesmo valor de uma fatura detalhada vira pagamento de fatura */
 export function matchCardPayments(added) {
