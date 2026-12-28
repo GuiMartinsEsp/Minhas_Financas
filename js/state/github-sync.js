@@ -1,13 +1,13 @@
 // Sincronização: os dados ficam em dados.json, num repositório PRIVADO do GitHub.
 // A chave de acesso fica só no localStorage do aparelho. Entre duas versões, vale a de savedAt mais novo.
-import { S, adopt, commit, onChange } from "./store.js";
-import { addPayments, isSeen, markSeen } from "../domain/apple-pay.js";
+import { S, adopt, commit, onChange, snapshot } from "./store.js";
+import { addPayment, addPayments, isSeen, markSeen } from "../domain/apple-pay.js";
 
 const CFG_KEY = "minhas-financas-sync", BASE_KEY = "minhas-financas-sync-base", SKIP_KEY = "minhas-financas-sync-skip";
 const PUSH_DELAY = 3000, RETRY_DELAY = 20000;
 const sync = { cfg: null, sha: null, timer: null, busy: false, dirty: false, state: { kind: "local", text: "" } };
 // state: off (ainda não leu) | ok | denied (a chave não tem a permissão Issues) | error
-const inbox = { state: "off", open: [], unread: [] };
+const inbox = { state: "off", open: [], waiting: [], answered: new Set() };
 let onStatus = () => {}, onPayments = () => {};
 
 const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, String(v)); } catch (e) { console.warn(e); } };
@@ -108,7 +108,8 @@ async function pull() {
 }
 
 /* ---------- Compras do Apple Pay (issues abertas pelo Atalho do iPhone) ---------- */
-export const paymentInbox = () => inbox;
+const waiting = () => inbox.waiting.filter(p => !isSeen(p.number)); // desfazer uma resposta traz a pergunta de volta
+export const paymentInbox = () => ({ state: inbox.state, waiting: waiting() });
 const issuesUrl = (c, path) => ghUrl(c) + "/issues" + path;
 async function readPayments() {
   if (!sync.cfg || !navigator.onLine) return;
@@ -119,15 +120,15 @@ async function readPayments() {
     list = await r.json();
   } catch (e) { inbox.state = "error"; console.warn("Não li as compras do Apple Pay", e); return; }
   inbox.state = "ok"; inbox.open = list.map(i => i.number);
-  const { added, unread } = addPayments(list), fresh = unread.filter(u => !inbox.unread.some(o => o.number === u.number));
-  inbox.unread = unread;
-  if (added.length) commit();
-  if (added.length || fresh.length) onPayments({ added, unread: fresh });
+  const got = addPayments(list), fresh = got.waiting.some(p => !inbox.waiting.some(o => o.number === p.number));
+  inbox.waiting = got.waiting;
+  if (got.added.length) commit();
+  if (got.added.length || fresh) onPayments({ added: got.added, fresh });
   await closePayments();
 }
 // Só fecha a issue depois que o lançamento já está salvo no GitHub: se algo falhar no meio, a compra não se perde
 async function closePayments() {
-  for (const n of inbox.open.filter(isSeen)) {
+  for (const n of inbox.open.filter(n => isSeen(n) && !inbox.answered.has(n))) {
     if (sync.dirty || sync.busy || !sync.cfg) return;
     try {
       const r = await fetch(issuesUrl(sync.cfg, "/" + n), { method: "PATCH", headers: ghHead(sync.cfg, { "Content-Type": "application/json" }), body: JSON.stringify({ state: "closed" }) });
@@ -137,7 +138,15 @@ async function closePayments() {
   }
 }
 export function dismissPayment(n) {
-  markSeen(n); inbox.unread = inbox.unread.filter(u => u.number !== n); commit();
+  markSeen(n); commit();
+}
+// A issue só fecha na próxima vez que o app abrir, para "Desfazer" poder perguntar de novo
+export function answerPayments(debitByNumber) {
+  const list = waiting().filter(p => p.ok && debitByNumber.has(p.number)); if (!list.length) return list;
+  snapshot();
+  for (const p of list) { inbox.answered.add(p.number); markSeen(p.number); addPayment(p, debitByNumber.get(p.number)); }
+  commit();
+  return list;
 }
 
 /* ---------- Conectar e desconectar ---------- */
