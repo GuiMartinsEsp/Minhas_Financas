@@ -25,18 +25,23 @@ export function readPayment(issue) {
 export const isSeen = number => S.applePaySeen.includes(number);
 export function markSeen(number) { S.applePaySeen = [...S.applePaySeen, number].slice(-SEEN_KEPT); }
 
-// Lança o que ainda não foi lançado. Quem chama faz o commit().
+// O iPhone não diz se foi débito ou crédito (é o mesmo cartão): só dá para saber se estiver escrito no título
+const isDebit = p => /\bdebito\b/.test(QK_NORM(p.where));
+const isCredit = p => /\bcredito\b/.test(QK_NORM(p.where));
+const isClear = p => p.ok && (isDebit(p) || isCredit(p) || !mainCard());
+
+export function addPayment(p, debit) {
+  const { cat, sub } = classify(p.desc, "despesa"), card = debit ? null : cardIn(QK_NORM(p.where)) || mainCard();
+  if (card) addPurchase({ card, date: p.date, desc: p.desc, total: p.value, of: 1, cat, sub });
+  else S.transactions.push({ id: uid(), created: Date.now(), date: p.date, value: p.value, cat, sub, desc: p.desc, method: "Débito", type: "despesa", hours: 0 });
+}
+// Lança o que ainda não foi lançado e já dá para saber como foi pago; o resto espera a resposta. Quem chama faz o commit().
 export function addPayments(issues) {
   const news = issues.map(readPayment).filter(p => p && !isSeen(p.number));
-  const added = news.filter(p => p.ok), unread = news.filter(p => !p.ok);
-  if (!added.length) return { added, unread };
+  const added = news.filter(isClear), waiting = news.filter(p => !isClear(p));
+  if (!added.length) return { added, waiting };
   added.forEach(p => markSeen(p.number));
   snapshot(); // depois de marcar: desfazer tira o lançamento sem ele voltar na próxima leitura
-  for (const p of added) {
-    const { cat, sub } = classify(p.desc, "despesa"), where = QK_NORM(p.where);
-    const card = /\bdebito\b/.test(where) ? null : cardIn(where) || mainCard();
-    if (card) addPurchase({ card, date: p.date, desc: p.desc, total: p.value, of: 1, cat, sub });
-    else S.transactions.push({ id: uid(), created: Date.now(), date: p.date, value: p.value, cat, sub, desc: p.desc, method: "Débito", type: "despesa", hours: 0 });
-  }
-  return { added, unread };
+  added.forEach(p => addPayment(p, isDebit(p)));
+  return { added, waiting };
 }

@@ -10,8 +10,8 @@ const FILES = {
   "icons/icon-192.png": "sha256-nl3YhmxcQ+BQmKPw0CsYfYaJOSWdqaarrZTAfMdCpOg=",
   "icons/icon-512.png": "sha256-5iTRUbcvNk5Y3QsqX6CVoH0D+3D38OUC/fjCSUEw1vA=",
   "index.html": "sha256-4zXmAagR7ynVL8pw0EJHnonP/IOxLeO4B6XqNUDYzaU=",
-  "js/app.js": "sha256-37Yke27gkhfHgWM8Zqx4YZyN7FMPXjL/3moMm3+/Rbg=",
-  "js/domain/apple-pay.js": "sha256-7ob9wCW4sxm9Keo1O4CHcWKKDtHDw/muFPuHo7mPSw8=",
+  "js/app.js": "sha256-uMTsMI8zI3RhmcTCXVbPOrdJNoRN6sYmoitpxix7D+8=",
+  "js/domain/apple-pay.js": "sha256-Q6TiZZ3D3r7iIMVVjt4YTS2ejhfhXrWIV9/XBCxpSwM=",
   "js/domain/categories.js": "sha256-bA2SVQkm5t9SHOjIbk9IhHwp2J3P0RXwXA864TSKHjg=",
   "js/domain/credit-card.js": "sha256-Ef7GNLtTBaGXZRpgKiFRpG0+dU4TlNu3ZimQW6pXt8U=",
   "js/domain/defaults.js": "sha256-e0tn500LVW4SksGYp9BVTXSLywp/Bz0+D8NMQQEWjOY=",
@@ -26,7 +26,7 @@ const FILES = {
   "js/import/xlsx-reader.js": "sha256-Zy9CunuO1z91DLTS+oi/sPjp/3j/7rI+lw3nxPpm+CM=",
   "js/screens/cartao.js": "sha256-JotYgDtz8lbyd/jXBBBCX2Xlt7BM3DC6yW83peDzmBk=",
   "js/screens/consumo.js": "sha256-FaEeJjT3y8PVaJTFaMje+YT5lDOQZcF2P9Ni2NMxA9Q=",
-  "js/screens/data-sheet.js": "sha256-Hu3OTRRGfV16DlCHrnu/NmNbrc8pvO5axKsc9fyYhP4=",
+  "js/screens/data-sheet.js": "sha256-Z6RUdb7YS/fBhOKd/6pYqI0a+dSN4+G9PFv5cXX5NM8=",
   "js/screens/entry-form.js": "sha256-mRV4slRPhOe3mmUbHqu8rc3Q/VWhIkpd1j2/yxeDc8k=",
   "js/screens/entry-sheet.js": "sha256-+KZ11gSK9CFsuM5yamdMMO7PTeReekjiYnIvAsRUJnA=",
   "js/screens/entry-text.js": "sha256-WgKzNLAYUP5FHVja2CIvhHp4tx9IIByzHA2XOUcLrXw=",
@@ -38,7 +38,7 @@ const FILES = {
   "js/screens/plano.js": "sha256-8DQfarhxPvhZ17yT4fWqRVDIMKJSFnrs2UAlrpoiU7c=",
   "js/screens/reserva.js": "sha256-JIQGKbp8R0E2wLS9LDkvY0q2zrjc9MlzqrCoWSdmJCU=",
   "js/screens/uber.js": "sha256-DTZ/2QoPhvtS3S0Zyjgzy/k8/xNk+PaO1O4zzj0GkTM=",
-  "js/state/github-sync.js": "sha256-wE05+65dEIJczlMqMcESIuZwfjoGahIj0IeFgaSEX7g=",
+  "js/state/github-sync.js": "sha256-j6uuSL9B2aEOLFK4m6Xj0q/dMwlSagRwsjoLjHhAtmc=",
   "js/state/store.js": "sha256-83YAFE2OSX9sqLjF1daNqC/U6twDL4Yt8UV2Sq+cBaY=",
   "js/state/ui.js": "sha256-VAbVfNQ4YZ7MNfzwgFyI5HiDnxDj6bKnSk4IA++HoVg=",
   "js/ui/actions.js": "sha256-dIVXrOVO0H30XaaYtmmudslxq4yokRkTp5AhS4Gs/78=",
@@ -53,7 +53,7 @@ const FILES = {
   "js/ui/tooltip.js": "sha256-KPkgQC1w5D4QNto05VGjhbka6zRxWB1mrB0tOqYXav8=",
   "manifest.webmanifest": "sha256-9dkl/IZr0UKXSzbHVGe/WeL1Q/IG7NI4VCvv3uh5UmI="
 };
-const PREFIX = "minhas-financas-", CACHE = PREFIX + "70e8a1e94f71";
+const PREFIX = "minhas-financas-", CACHE = PREFIX + "aa468aeca7dd";
 
 self.addEventListener("install", e => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);

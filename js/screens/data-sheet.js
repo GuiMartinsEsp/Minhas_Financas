@@ -1,13 +1,14 @@
 // Sincronização, backup e importação.
 import { S, commit, isValidData, replaceAll, snapshot } from "../state/store.js";
-import { connect, disconnect, dismissPayment, paymentInbox, skipSync, syncConfig, syncStatus } from "../state/github-sync.js";
+import { answerPayments, connect, disconnect, dismissPayment, paymentInbox, skipSync, syncConfig, syncStatus } from "../state/github-sync.js";
 import { seed } from "../domain/defaults.js";
 import { catName } from "../domain/categories.js";
 import { cardVirtualTx, lastBill } from "../domain/credit-card.js";
 import { fmtDate, mkLabel, monthRange, today } from "../domain/months.js";
 import { batches, importXlsxFile } from "../import/spreadsheet-import.js";
+import { fmt } from "../domain/money.js";
 import { $, button, esc } from "../ui/html.js";
-import { closeSheet, field, openSheet, showError } from "../ui/sheet.js";
+import { closeSheet, field, isSheetOpen, openSheet, showError } from "../ui/sheet.js";
 import { toast } from "../ui/toast.js";
 
 export function openData() {
@@ -26,13 +27,34 @@ export function openData() {
 }
 
 const PAY_STATE = {
-  ok: "Ligado: o que o Atalho do iPhone mandar entra sozinho quando você abre o app.",
+  ok: "Ligado: o que o Atalho do iPhone mandar aparece quando você abre o app.",
   denied: "Desligado. Para ligar, dê à chave de acesso do app a permissão <b>Issues: Read and write</b>.",
   error: "Não consegui conferir agora.", off: "Conferindo…"
 };
 function applePay() {
-  const { state, unread } = paymentInbox();
-  return `<section><h3>Compras do Apple Pay</h3><p>${PAY_STATE[state]}</p>${unread.length ? `<p class="hint">Estas vieram sem um valor em reais. Lance à mão e toque em Já lancei.</p>${unread.map(u => `<div class="line"><span>${esc(u.text || "Compra sem detalhes")}<small>${fmtDate(u.date)}</small></span>${button("Já lancei", "dismiss-pay", { data: { n: u.number }, cls: "small" })}</div>`).join("")}` : ""}</section>`;
+  const { state } = paymentInbox();
+  return `<section><h3>Compras do Apple Pay</h3><p>${PAY_STATE[state]}</p>${waitingList()}</section>`;
+}
+function waitingList() {
+  const { waiting } = paymentInbox(), ask = waiting.filter(p => p.ok), lost = waiting.filter(p => !p.ok);
+  const line = (p, text, buttons) => `<div class="line"><span>${esc(text)}<small>${fmtDate(p.date)}</small></span>${buttons}</div>`;
+  const pick = (p, how, label) => `<button type="button" data-action="answer-pay" data-n="${p.number}" data-how="${how}" aria-pressed="false">${label}</button>`;
+  const choice = p => `<div class="seg" role="group" aria-label="${esc(p.desc)}">${pick(p, "debito", "Débito")}${pick(p, "credito", "Crédito")}</div>`;
+  return (ask.length ? `<p class="hint">O iPhone não informa se foi no débito ou no crédito. Toque em como você pagou.</p>${ask.map(p => line(p, `${p.desc}, ${fmt(p.value)}`, choice(p))).join("")}` : "")
+    + (lost.length ? `<p class="hint">Estas vieram sem um valor em reais. Lance à mão e toque em Já lancei.</p>${lost.map(p => line(p, p.text || "Compra sem detalhes", button("Já lancei", "dismiss-pay", { data: { n: p.number }, cls: "small" }))).join("")}` : "");
+}
+// Pergunta ao abrir o app, sem atropelar uma janela em uso; fechar sem responder deixa a compra em Dados e backup
+export function askPayments() {
+  if (!isSheetOpen() && paymentInbox().waiting.some(p => p.ok)) openSheet("Compras do Apple Pay", waitingList());
+}
+// Lança quando todas estiverem respondidas: até lá dá para trocar, e um "Desfazer" só vale para todas
+function answer(_, el) {
+  el.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === el));
+  const groups = [...$("#sheet").querySelectorAll(".seg:has([data-action=answer-pay])")], picked = groups.map(g => g.querySelector("[aria-pressed=true]"));
+  if (!picked.every(Boolean)) return;
+  const list = answerPayments(new Map(picked.map(b => [+b.dataset.n, b.dataset.how === "debito"])));
+  closeSheet();
+  if (list.length) toast(list.length > 1 ? `${list.length} compras do Apple Pay lançadas` : `${list[0].desc}, ${fmt(list[0].value)} no ${el.dataset.how === "debito" ? "débito" : "crédito"}`, true);
 }
 
 async function importSheet(f) {
@@ -88,6 +110,7 @@ export function openSync() {
 
 export const dataActions = {
   "open-data": openData, "open-sync": openSync, "paste-data": openPaste, "copy-data": copyData,
+  "answer-pay": answer,
   "dismiss-pay": ({ n }) => { dismissPayment(+n); openData(); },
   "sync-skip": () => { skipSync(); closeSheet(); },
   "sync-off": () => { disconnect(); closeSheet(); toast("Desconectado. Os dados continuam neste aparelho."); },

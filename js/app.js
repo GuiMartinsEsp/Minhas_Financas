@@ -1,7 +1,7 @@
 // Ponto de entrada: liga dados, telas, ações e sincronização.
 import { S, commit, load, onChange, reload, snapshot, uid, undo, LS_KEY } from "./state/store.js";
 import { UI } from "./state/ui.js";
-import { startSync, syncConfig, syncSkipped } from "./state/github-sync.js";
+import { paymentInbox, startSync, syncConfig, syncSkipped } from "./state/github-sync.js";
 import { $ } from "./ui/html.js";
 import { icon } from "./ui/icons.js";
 import { listenActions, register } from "./ui/actions.js";
@@ -22,7 +22,7 @@ import { forms as budgetForms } from "./screens/orcamento.js";
 import { forms as goalForms } from "./screens/metas.js";
 import { forms as reserveForms } from "./screens/reserva.js";
 import { deleteEntry, openEntry, switchMode } from "./screens/entry-sheet.js";
-import { dataActions, openSync } from "./screens/data-sheet.js";
+import { askPayments, dataActions, openSync } from "./screens/data-sheet.js";
 import { openMonths } from "./screens/month-sheet.js";
 
 const SCREENS = { painel, consumo, cartao, plano, uber };
@@ -58,10 +58,12 @@ function drawStatus({ kind, text }) {
   const bad = $("#sync-alert"); bad.hidden = kind !== "error"; bad.textContent = text;
 }
 
-function showPayments({ added, unread }) {
-  const [p] = added, lost = unread.length ? `Apple Pay: ${unread.length} sem valor em reais, veja em Dados e backup` : "";
-  const ok = !p ? "" : added.length > 1 ? `${added.length} compras do Apple Pay lançadas` : `Apple Pay: ${p.desc}, ${fmt(p.value)}`;
-  toast([ok, lost].filter(Boolean).join(". "), !!p);
+function showPayments({ added, fresh }) {
+  const [p] = added, lost = fresh ? paymentInbox().waiting.filter(x => !x.ok).length : 0;
+  const text = [!p ? "" : added.length > 1 ? `${added.length} compras do Apple Pay lançadas` : `Apple Pay: ${p.desc}, ${fmt(p.value)}`,
+    lost ? `Apple Pay: ${lost} sem valor em reais, veja em Dados e backup` : ""].filter(Boolean).join(". ");
+  if (text) toast(text, !!p);
+  if (fresh) askPayments();
 }
 
 /* ---------- Ações ---------- */
@@ -92,7 +94,7 @@ register({
   "new-goal": () => goalForms.goalForm(), "edit-goal": ({ id }) => goalForms.goalForm(id), contribute: ({ id }) => goalForms.contributionForm(id),
   "new-res": () => reserveForms.reserveForm(), "edit-res": ({ id }) => reserveForms.reserveForm(id), "edit-cdi": () => reserveForms.cdiForm(),
   "edit-uber-goal": () => formSheet({ title: "Meta da semana", fields: [{ name: "goal", label: "Quanto quer que sobre por semana (R$)", type: "money", value: uber.uberGoal(), wide: true, required: true }], onSave: v => { S.config.uberGoal = v.goal; commit(); } }),
-  undo: () => { if (undo()) hideToast(); },
+  undo: () => { if (undo()) { hideToast(); askPayments(); } },
   ...dataActions
 });
 
