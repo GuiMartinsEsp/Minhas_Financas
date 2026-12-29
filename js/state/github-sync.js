@@ -1,14 +1,11 @@
 // Sincronização: os dados ficam em dados.json, num repositório PRIVADO do GitHub.
 // A chave de acesso fica só no localStorage do aparelho. Entre duas versões, vale a de savedAt mais novo.
-import { S, adopt, commit, onChange, snapshot } from "./store.js";
-import { addPayment, addPayments, isSeen, markSeen } from "../domain/apple-pay.js";
+import { S, adopt, onChange } from "./store.js";
 
 const CFG_KEY = "minhas-financas-sync", BASE_KEY = "minhas-financas-sync-base", SKIP_KEY = "minhas-financas-sync-skip";
 const PUSH_DELAY = 3000, RETRY_DELAY = 20000;
 const sync = { cfg: null, sha: null, timer: null, busy: false, dirty: false, state: { kind: "local", text: "" } };
-// state: off (ainda não leu) | ok | denied (a chave não tem a permissão Issues) | error
-const inbox = { state: "off", open: [], waiting: [], answered: new Set() };
-let onStatus = () => {}, onPayments = () => {};
+let onStatus = () => {};
 
 const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, String(v)); } catch (e) { console.warn(e); } };
 const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -88,65 +85,20 @@ async function push() {
     // algo mudou enquanto enviava: manda de novo
     if (sync.dirty && navigator.onLine && sync.state.kind !== "error") { clearTimeout(sync.timer); sync.timer = setTimeout(push, PUSH_DELAY); }
   }
-  await closePayments();
 }
 async function pull() {
   if (!sync.cfg || sync.busy) return;
   if (!navigator.onLine) { offline(); return; }
-  sync.busy = true; let sendMine = false, pulled = false;
+  sync.busy = true; let sendMine = false;
   try {
     const rem = await ghGet(sync.cfg); sync.sha = rem.sha;
     const theirs = rem.data ? rem.data.savedAt || 0 : -1, mine = S.savedAt || 0;
     if (rem.data && (!syncBase() || theirs > mine)) { if (theirs !== mine) adoptRemote(rem.data); else setBase(theirs); synced(); }
     else if (theirs < mine) sendMine = true;
     else synced();
-    pulled = true;
   } catch (e) { fail(e); }
   finally { sync.busy = false; }
-  if (sendMine) { sync.dirty = true; await push(); }
-  if (pulled) await readPayments(); // sem ter lido a nuvem, lançar aqui apagaria o que veio de outro aparelho
-}
-
-/* ---------- Compras do Apple Pay (issues abertas pelo Atalho do iPhone) ---------- */
-const waiting = () => inbox.waiting.filter(p => !isSeen(p.number)); // desfazer uma resposta traz a pergunta de volta
-export const paymentInbox = () => ({ state: inbox.state, waiting: waiting() });
-const issuesUrl = (c, path) => ghUrl(c) + "/issues" + path;
-async function readPayments() {
-  if (!sync.cfg || !navigator.onLine) return;
-  let list;
-  try {
-    const r = await fetch(issuesUrl(sync.cfg, "?state=open&sort=created&direction=asc&per_page=100"), { headers: ghHead(sync.cfg), cache: "no-store" });
-    if (!r.ok) { inbox.state = [403, 404, 410].includes(r.status) ? "denied" : "error"; return; }
-    list = await r.json();
-  } catch (e) { inbox.state = "error"; console.warn("Não li as compras do Apple Pay", e); return; }
-  inbox.state = "ok"; inbox.open = list.map(i => i.number);
-  const got = addPayments(list), fresh = got.waiting.some(p => !inbox.waiting.some(o => o.number === p.number));
-  inbox.waiting = got.waiting;
-  if (got.added.length) commit();
-  if (got.added.length || fresh) onPayments({ added: got.added, fresh });
-  await closePayments();
-}
-// Só fecha a issue depois que o lançamento já está salvo no GitHub: se algo falhar no meio, a compra não se perde
-async function closePayments() {
-  for (const n of inbox.open.filter(n => isSeen(n) && !inbox.answered.has(n))) {
-    if (sync.dirty || sync.busy || !sync.cfg) return;
-    try {
-      const r = await fetch(issuesUrl(sync.cfg, "/" + n), { method: "PATCH", headers: ghHead(sync.cfg, { "Content-Type": "application/json" }), body: JSON.stringify({ state: "closed" }) });
-      if (!r.ok) { if (r.status === 403 || r.status === 404) inbox.state = "denied"; return; }
-      inbox.open = inbox.open.filter(x => x !== n);
-    } catch (e) { console.warn("Não fechei a compra " + n, e); return; }
-  }
-}
-export function dismissPayment(n) {
-  markSeen(n); commit();
-}
-// A issue só fecha na próxima vez que o app abrir, para "Desfazer" poder perguntar de novo
-export function answerPayments(debitByNumber) {
-  const list = waiting().filter(p => p.ok && debitByNumber.has(p.number)); if (!list.length) return list;
-  snapshot();
-  for (const p of list) { inbox.answered.add(p.number); markSeen(p.number); addPayment(p, debitByNumber.get(p.number)); }
-  commit();
-  return list;
+  if (sendMine) { sync.dirty = true; push(); }
 }
 
 /* ---------- Conectar e desconectar ---------- */
@@ -160,8 +112,8 @@ export async function connect(cfg) {
   const rem = await ghGet(cfg);
   sync.cfg = cfg; sync.sha = rem.sha;
   store(CFG_KEY, JSON.stringify(cfg)); store(SKIP_KEY, null);
-  if (rem.data) { adoptRemote(rem.data); synced(); readPayments(); return "pulled"; }
-  sync.dirty = true; await push(); readPayments(); return "pushed";
+  if (rem.data) { adoptRemote(rem.data); synced(); return "pulled"; }
+  sync.dirty = true; await push(); return "pushed";
 }
 export function disconnect() {
   sync.cfg = null; clearTimeout(sync.timer);
@@ -169,8 +121,8 @@ export function disconnect() {
   setStatus("local", "Salvo só neste aparelho");
 }
 
-export function startSync(statusListener, paymentsListener) {
-  onStatus = statusListener; onPayments = paymentsListener;
+export function startSync(statusListener) {
+  onStatus = statusListener;
   try { sync.cfg = JSON.parse(read(CFG_KEY)); } catch (e) { console.warn("Configuração de sincronização ilegível", e); }
   if (sync.cfg) setStatus("busy", "Sincronizando…"); else setStatus("local", "Salvo só neste aparelho");
   onChange(c => { if (c.source === "user") schedulePush(); });
