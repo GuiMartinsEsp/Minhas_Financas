@@ -17,10 +17,6 @@ Não há etapa de build: o navegador carrega os módulos direto.
 | `js/import/` | Leitura das planilhas `.xlsx`. |
 | `css/` | `base` (cores e letras), `layout`, `components`, `sheet`. |
 
-## Compras do Apple Pay
-
-Uma automação do app Atalhos (iPhone) abre uma issue no repositório **privado** dos dados a cada pagamento, com o título `Apple Pay | loja | valor | cartão`. Se o fim do título disser `Débito` ou `Crédito`, o app lança sozinho ao abrir; senão, pergunta. Ele lança as que faltam (`js/domain/apple-pay.js`), salva o `dados.json` e só então fecha as issues. A chave do Atalho só precisa de `Issues: Read and write`, então ela não lê nem altera os dados; a chave do app precisa de `Contents` e `Issues`.
-
 ## Para mudar o app
 
 1. Edite os arquivos. Para testar: `python3 -m http.server` e abra `http://localhost:8000`.
