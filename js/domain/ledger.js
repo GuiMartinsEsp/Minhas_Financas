@@ -1,9 +1,9 @@
 // As contas do mês: o que entrou, saiu, foi guardado e estava planejado.
 import { S } from "../state/store.js";
 import { excludedIds, notCounted, savingIds } from "./categories.js";
-import { cardInstCat, cardVirtualTx, prepaidIn } from "./credit-card.js";
+import { cardInstCat, cardVirtualTx, prepaidIn, unpaidIn } from "./credit-card.js";
 import { addMonths, monthDiff, monthRange, thisMonth } from "./months.js";
-import { sum } from "./money.js";
+import { round2, sum } from "./money.js";
 import { QK_NORM } from "./quick-entry.js";
 
 export const isActive = (r, mk) => (!r.start || mk >= r.start) && (!r.end || mk <= r.end);
@@ -20,9 +20,13 @@ export const invested = mk => { const sv = savingIds(); return sum(txMonth(mk).f
 const CARRY_FROM = "2027-01";
 // "Mês passado" lançado à mão (receita, ou despesa se faltou) vale no lugar da sobra automática, para não contar em dobro
 const isManualCarry = t => [t.desc, t.sub].some(x => /^((sobra|saldo)( d[oe])? )?mes passado$/.test(QK_NORM(x).trim()));
-export const carried = mk => mk < CARRY_FROM || (mk <= thisMonth() && txMonth(mk).some(isManualCarry)) ? 0 : saldoMes(addMonths(mk, -1));
+const carries = mk => mk >= CARRY_FROM && !(mk <= thisMonth() && txMonth(mk).some(isManualCarry));
+export const carried = mk => carries(mk) ? saldoMes(addMonths(mk, -1)) : 0;
 // Saldo do mês = veio do anterior + entrou − gastos − aportes nos cofrinhos (mês futuro: pelo plano). É o mesmo número no Painel e no Cartão.
 export const saldoMes = (mk = thisMonth()) => carried(mk) + (mk > thisMonth() ? planned(mk, "receita") - planned(mk, "despesa") : actual(mk, "receita") - actual(mk, "despesa") - invested(mk));
+// Dinheiro na conta hoje. O saldo já desconta as faturas em aberto; para saber se dá para pagá-las, elas voltam.
+const unpaid = mk => unpaidIn(mk) + (carries(mk) ? unpaid(addMonths(mk, -1)) : 0);
+export const cashNow = () => round2(saldoMes() + unpaid(thisMonth()));
 
 // Planejado = contas fixas + o maior entre o limite da categoria e o que já está nas faturas do cartão
 export const plannedCat = (c, mk) => sum(recOfCat(c.id, mk), r => r.value) + Math.max(+c.extra || 0, cardInstCat(c.id, mk)) + (c.id === "cartoes" ? prepaidIn(mk) : 0);

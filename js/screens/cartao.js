@@ -9,7 +9,7 @@ import { toast } from "../ui/toast.js";
 import { fmt, fmtK, sum } from "../domain/money.js";
 import { dayLabel, fmtDate, mkLabel, mkNear, mkShort, monthDiff, thisMonth, today } from "../domain/months.js";
 import { cat, catName } from "../domain/categories.js";
-import { saldoMes } from "../domain/ledger.js";
+import { cashNow, saldoMes } from "../domain/ledger.js";
 import { billByDay, billMonths, billPaid, billPeriod, billRemaining, billTotal, cardById, cards, lastBill, openBill, payBill, paymentsOf, prepaid, splitOf } from "../domain/credit-card.js";
 
 export const title = "Cartão";
@@ -18,13 +18,13 @@ export const usesMonth = false;
 function billHero(c, bm, open) {
   const total = billTotal(c.id, bm), rem = billRemaining(c.id, bm), paid = billPaid(c.id, bm), saldo = saldoMes();
   const state = rem <= 0.009 ? "paga" : bm === open ? "aberta" : "futura", due = c.dueDay ? `vence ${c.dueDay}/${mkShort(bm)}` : "";
-  const dueNow = bm === open && bm <= thisMonth(), missing = rem - saldo;
+  const dueNow = bm === open && bm <= thisMonth(), cash = cashNow(), missing = rem - cash;
   return `<section class="hero">
     <p class="hero-l">Fatura de ${mkNear(bm)}</p>
     <p class="hero-v num">${fmt(state === "paga" ? total : rem)}</p>
     <p class="hero-tag ${dueNow && missing > 0 ? "bad" : ""}">${[state, state === "paga" ? "" : due].filter(Boolean).join(" · ")}</p>
     <dl class="hero-pair">
-      <div><dt>Saldo em conta</dt><dd class="num">${fmt(saldo)}</dd><dd class="sm">${dueNow ? missing > 0 ? `faltam ${fmt(missing)} para pagar` : "cobre a fatura" : "igual ao do Painel"}</dd></div>
+      <div><dt>Saldo em conta</dt><dd class="num">${fmt(saldo)}</dd><dd class="sm">${dueNow ? missing > 0 ? `${fmt(cash)} antes das faturas: faltam ${fmt(missing)}` : "cobre a fatura" : "igual ao do Painel"}</dd></div>
       <div><dt>${paid && rem > 0.009 ? "Já pago" : "Total da fatura"}</dt><dd class="num">${fmt(paid && rem > 0.009 ? paid : total)}</dd>${paid && rem > 0.009 ? `<dd class="sm">de ${fmt(total)}</dd>` : ""}</div>
     </dl>
     ${rem > 0.009 ? button("Registrar pagamento", "pay-bill", { data: { bill: bm }, cls: "on-hero" }) : ""}</section>`;

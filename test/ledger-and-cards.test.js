@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { S, adopt, commit, replaceAll, snapshot, undo } from "../js/state/store.js";
-import { actual, actualCat, carried, invested, planned, saldoMes } from "../js/domain/ledger.js";
+import { actual, actualCat, carried, cashNow, invested, planned, saldoMes } from "../js/domain/ledger.js";
 import { addPurchase, billByDay, billMonths, billRemaining, billTotal, cardById, defaultBillFor, payBill, removePayment, syncPrepayTx } from "../js/domain/credit-card.js";
 import { goalsMonthly, reserveYield } from "../js/domain/savings.js";
 import { uberCalc, weekOf } from "../js/domain/uber.js";
@@ -77,6 +77,19 @@ test("pagar a fatura não conta o gasto duas vezes", () => {
   payBill(cardById("nubank"), "2026-03", 60, "2026-03-03");
   assert.equal(billRemaining("nubank", "2026-03"), 0);
   assert.equal(saldoMes("2026-03"), before);
+});
+test("dinheiro na conta: a fatura em aberto não é descontada, nem quando atrasa", () => {
+  S.cardPurchases = []; addTx("2026-12-05", "receita", 500, "Bico");
+  for (const [card, total] of [["nubank", 300], ["mpago", 90]]) addPurchase({ card: cardById(card), date: "2026-12-10", desc: "Compra", total, of: 1, bill: "2027-01", cat: "pessoal" });
+  payBill(cardById("nubank"), "2027-01", 100, "2026-12-20"); syncPrepayTx();
+  setToday("2027-01-02");
+  assert.deepEqual([saldoMes(), cashNow()], [110, 400]);
+  payBill(cardById("nubank"), "2027-01", 200, "2027-01-03");
+  assert.deepEqual([saldoMes(), cashNow()], [110, 200]);
+  mock.timers.reset(); setToday("2027-02-02"); // a do Mercado Pago ficou sem pagar
+  assert.deepEqual([saldoMes(), cashNow()], [110, 200]);
+  addTx("2027-02-01", "receita", 200, "Mês passado");
+  assert.deepEqual([saldoMes(), cashNow()], [200, 200]);
 });
 test("fatura paga no mês anterior conta no mês em que foi paga", () => {
   payBill(cardById("nubank"), "2026-04", 60, "2026-03-28"); syncPrepayTx();
