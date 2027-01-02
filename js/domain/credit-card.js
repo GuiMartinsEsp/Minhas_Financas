@@ -57,6 +57,8 @@ export function cardVirtualTx(mk) {
     recId: p.of === 1 ? p.recId : undefined, created: 0
   }));
 }
+// O que as faturas de um mês já descontaram do saldo sem ter saído da conta
+export const unpaidIn = mk => round2(sum(cardVirtualTx(mk), t => t.value) - sum(S.cardPayments.filter(x => x.bill === mk && !isPrepay(x)), x => x.value));
 export const cardInstCat = (cid, mk) => sum(cardVirtualTx(mk).filter(t => t.cat === cid && !t.recId), t => t.value);
 
 export const billTotal = (cardId, bm) => sum(cardItems(cardId, bm), x => x.p.value);

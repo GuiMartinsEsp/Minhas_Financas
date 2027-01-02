@@ -8,7 +8,7 @@ import { catColor } from "../ui/category-colors.js";
 import { fmt, num, sum } from "../domain/money.js";
 import { addMonths, daysLeft, mkLabel, mkLong, mkName, mkNear, mkShort, thisMonth } from "../domain/months.js";
 import { expenseCats } from "../domain/categories.js";
-import { actual, actualCat, carried, historyMonths, invested, paidRecIds, planned, plannedCat, recurringOf, saldoMes, txMonth } from "../domain/ledger.js";
+import { actual, actualCat, carried, cashNow, historyMonths, invested, paidRecIds, planned, plannedCat, recurringOf, saldoMes, txMonth } from "../domain/ledger.js";
 import { billRemaining, billTotal, cards, openBill, prepaid, splitOf } from "../domain/credit-card.js";
 import { reserveTotal, reserveYield } from "../domain/savings.js";
 import { setMonth } from "../ui/navigation.js";
@@ -56,13 +56,13 @@ function billsCard(mk) {
   if (!cards().length) return "";
   const open = cards().map(c => ({ c, bm: mk > thisMonth() ? (billRemaining(c.id, mk) > 0.009 ? mk : null) : openBill(c.id) })).filter(x => x.bm);
   if (!open.length) return card("Faturas", `<p class="foot">${icon("check")} Nenhuma fatura em aberto${mk > thisMonth() ? " em " + mkLong(mk) : ""}.</p>`);
-  const due = sum(open.filter(x => x.bm <= thisMonth()), x => billRemaining(x.c.id, x.bm)), missing = due - saldoMes();
+  const due = sum(open.filter(x => x.bm <= thisMonth()), x => billRemaining(x.c.id, x.bm)), cash = cashNow(), missing = due - cash;
   const rows = open.sort((a, b) => a.bm.localeCompare(b.bm)).map(({ c, bm }) => {
     const total = billTotal(c.id, bm), sp = splitOf(c), pre = prepaid(c.id, bm);
     const sub = [c.dueDay ? `vence ${c.dueDay}/${mkShort(bm)}` : "fatura de " + mkNear(bm), pre ? fmt(pre) + " já pago" : "", sp > 1 ? `volta ${fmt(total * (sp - 1) / sp)} dos outros` : ""].filter(Boolean).join(" · ");
     return row({ ic: icon("cartao"), title: esc(c.name), sub, value: fmt(billRemaining(c.id, bm)), action: "goto-card", data: { card: c.id, bill: bm } });
   }).join("");
-  return card(mk > thisMonth() ? `Faturas de ${mkName(mk)}` : "Próximas faturas", `<div class="rows">${rows}</div>${due > 0 && missing > 0 ? notice("warn", `<b>Faltam ${fmt(missing)}.</b> As faturas que vencem este mês somam ${fmt(due)} e o saldo é ${fmt(saldoMes())}.`) : ""}`);
+  return card(mk > thisMonth() ? `Faturas de ${mkName(mk)}` : "Próximas faturas", `<div class="rows">${rows}</div>${due > 0 && missing > 0 ? notice("warn", `<b>Faltam ${fmt(missing)}.</b> As faturas que vencem este mês somam ${fmt(due)} e você tem ${fmt(cash)} na conta.`) : ""}`);
 }
 
 function limitsCard(mk) {
